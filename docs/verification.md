@@ -139,3 +139,94 @@ Agent 9.8.0 通过本地及远端 SHA512 校验，Apache 官方 KEYS 中的签�
 基于当前会话已取得的远端执行、备份和差异比较证据，整理模块 docs/product-compose-changes.md，并从 README/DEPLOYMENT 建立入口。实际业务目录变更为修改 docker-compose.yaml 的三个服务、首次新增仅含 SKW_ROOT 的 .env，没有删除原有业务文件；观测栈改动与业务改动分别列明。文档提供下一服务接入所需文件、10 个环境项、两个挂载、目录与网络条件、重建和回滚边界。
 
 本次只新增说明与导航，未再访问远端，也未修改配置或接入片段。已核对三个服务及环境项/挂载数量与 YAML 片段一致；25 处本地 Markdown 链接/锚点、已跟踪差异及新增说明的空白检查通过。此前运行与静态验证结论保持，不将本次文档校验表述为重新执行部署。
+
+## 视频、系统、标签与统一网关接入（2026-12-15）
+
+用户授权继续接入四个运行服务。先在目标机受限目录备份当前业务 Compose、.env、全容器基线和目标镜像 ID。四服务 Compose 环境项、有效入口、命令、原挂载与运行容器一致，镜像标签仍指向原 image ID。均从镜像中的分层应用启动，没有 external/app.jar；不以当前本地源码或旧 JDK 描述替代实际运行事实。分别在原业务镜像完成无网络 JVM Agent 加载测试后，追加 10 个环境项、只读 Agent 和独立可写日志挂载，完整解析验证非目标服务与原参数不变。
+
+按视频、系统、标签、统一网关顺序逐个重建。视频实际 Java 21 / Boot 3.4.4 / MVC 6.2.5 / Tomcat 10.1.39：基础 Agent 可上报定时任务，但 HTTP 需启用 MVC 6.x optional 插件，因此新建 -spring6 副本并只对该副本添加插件，视频额外重建一次。统一网关实际 Gateway 3.1.9 / WebFlux 5.3.39，独立 -gateway 副本仅启用 Gateway 3.x 插件；未叠加 WebFlux server 或 Netty HTTP 插件。系统和标签复用基础 Agent，已运行服务的 Agent 目录未被改动。
+
+| 验证对象 | 实际结果 |
+| --- | --- |
+| 视频 c-video-center | running/healthy、重启次数 0；原健康接口 HTTP 200、业务码 0；MVC 6 适配后查到 3 条 HTTP/Tomcat trace，样本错误 span 为 0 |
+| 系统 c-system | running/healthy，健康 UP、重启次数 0；真实 HTTP、JDBC、缓存 span 可查；5 条样本中 3 条含 c-system/c-iot/c-iot-gateway，样本错误 span 为 0 |
+| 标签 c-tag | running/healthy，健康 UP、重启次数 0；15 条样本可查 HTTP、JDBC、缓存 span，样本错误 span 为 0 |
+| 统一网关 c-gateway | 原无 Docker healthcheck，应用健康接口 HTTP 200/UP、重启次数 0；2 条样本包含 c-gateway/c-system 和 WebFlux 客户端 span，无错误 span |
+| Agent 日志 | 四个 Agent 各自最近 1800 行采样 ERROR/Exception 为 0 |
+| 变更隔离 | 全容器 ID/StartedAt 对比只有本次四个服务变化；原三个业务服务、BanyanDB/OAP/UI 均未重建；四个业务 image ID 均保持 |
+| 采集服务数 | OAP GENERAL 查询包含全部七个目标业务服务 |
+| 本地配置验证 | npm test 增加公共服务合并及独立 Agent 目录检查，8 项通过；28 处文档链接/锚点、已跟踪差异及新增片段空白检查通过 |
+
+视频启动期间有 config/jwk.json 读取失败的应用错误，文件存在，原因本次未诊断；健康与 trace 验收通过不替代鉴权正确性或媒体业务测试，没有自动改动 JWK 或鉴权参数。系统、标签 Flyway 日志均显示无待执行迁移。统一网关测试的未知/无权限路径返回业务码 404，不将其当作成功转发的证据，跨服务结论来自实际可查询 trace。
+
+单次采样：视频约 1.11 GiB、系统约 985 MiB、标签约 798 MiB、统一网关约 605 MiB、OAP 约 1.89 GiB、BanyanDB 约 364 MiB；不是持续性能或容量结论。没有发起设备控制、媒体播放、权限写入或生产数据操作；SIP/媒体会话、鉴权业务和所有路由完整性未专项验证。日志集中采集仍未接入，一天保留配置保持。
+
+公共服务接入片段及文件变更指南已同步到本地工程，实际备份和脱敏结果保存在目标机本次备份目录。所有本轮本地改动未提交或推送。
+
+## GENERAL 中文显示名称调整（2026-12-15）
+
+用户批准先修改本地工程再更新 UI。保存 Horizon UI v1.1.0 官方完整 general.i18n.zh-CN.json，仅将 alias 从“普通应用”改为“设备巡检平台”，Compose 新增只读单文件挂载到 /app/bundled_templates/layers/general.i18n.zh-CN.json，继续使用 readonly 模板模式。远端与原镜像模板 JSON 结构对比证明只有 alias 变化，其他翻译保持。GENERAL 层 key、七个服务名、数据和权限不变，中文菜单和页面层标题共用该显示名；不是产品分组或访问隔离。
+
+本地 npm test 9 项通过，包含中文模板与只读挂载检查。远端先备份原 Compose、UI 配置、镜像内原中文模板和所有容器 ID/StartedAt；解析对比确认只新增 UI 模板挂载，随后仅重建 UI。重建后 running/healthy，登录返回 200；带 X-Horizon-Locale: zh-CN 的 /api/menu 返回 GENERAL 名称“设备巡检平台”、服务数 7、OAP reachable=true；英文返回 General Service、服务数 7。已验证菜单数据接口，未执行浏览器截图检查。
+
+本地/远端中文 JSON 文件 SHA256 一致，为 379d31b5897b1b3b6267b02ad874f0187b74c419a5804632a705a1131ec7b118。对比全容器基线，仅 skw-ui-1 的 ID 和启动时间变化，模板挂载为只读；未重建 OAP、BanyanDB 或业务服务。UI 重建清空旧内存会话，需重新登录或刷新。部署手册已补充首次发布该文件的要求。此次改动未提交或推送。
+
+## 启用只读 Horizon MCP（2026-12-15）
+
+用户授权启用现有服务器的 MCP 并提供本地 AI 连接方法。先核实 SSH 路由、现有 UI/OAP/BanyanDB 健康状态，备份 Compose、Horizon 配置、.env 和全容器 ID/StartedAt/image 基线；实际地址、备份路径与凭据路径只保存在受限本机交接记录。
+
+Horizon 配置启用 MCP，新增仅有内置 viewer 角色的 mcp-viewer 用户；随机独立密码仅生成哈希后丢弃。Compose 新增 HORIZON_MCP_VIEWER_HASH 和只读凭据目录挂载。脚本生成随机 API token，服务端凭据清单保存 SHA-256 摘要、角色上限及 90 天有效期，原始分发件权限 0600，经 SSH 传输到当前工作站受限目录；令牌和哈希未输出或纳入 Git。内置 AI、日志采集和业务 Agent 配置没有改变。
+
+| 验证项 | 实际结果 |
+| --- | --- |
+| 本地静态验证 | npm test 9 项通过，覆盖 viewer 配置、缺少独立哈希拒绝渲染及只读凭据挂载；git diff --check 通过 |
+| 初始化脚本 | Windows python 命中不可运行系统别名；在目标机 Python 3 语法检查通过并成功初始化；重复运行拒绝覆盖，.env 与原始令牌文件哈希未变 |
+| 生效配置差异 | 新旧完整 Compose 解析对比，仅 UI 新增 viewer 哈希与只读凭据挂载；发布文件 SHA256 与本地一致 |
+| 容器更新 | 仅重建 UI，running/healthy，image ID 保持；全容器比较只有 UI 的 ID/StartedAt 改变，业务/OAP/BanyanDB 保持 |
+| 认证 | 匿名与错误令牌 POST /api/mcp 均为 401；专用 token 的 /api/auth/me 为 200 且 roles 仅 viewer；原管理员登录和会话均为 200 |
+| MCP 协议 | initialize 成功，协议 2025-03-26，server skywalking-horizon 1.1.0，tools/list 返回 29 个工具 |
+| 本机实际访问 | Windows 工作站绕过代理直连，check_horizon_health、list_services、show_traces 均成功；c-tag 最近 60 分钟返回 10 条带 Span 的 Trace，未输出 SQL/参数/业务内容 |
+| 客户端接入边界 | 已准备本机 Codex TOML 片段和令牌文件；未修改全局 Codex 配置，未将 MCP 动态注入当前对话，不把 HTTP 协议 smoke 表述为 Codex 客户端已连接 |
+
+新增 [MCP 初始化与连接手册](../skywalking/docs/mcp.md) 和模块初始化脚本，并更新首次部署入口。实现审查核对凭据不覆盖、令牌只存摘要、角色上限、目录权限、镜像固定、不拉镜像及仅 UI 更新边界。内网 HTTP 不加密 bearer token，客户端可用 SSH 隧道或 HTTPS；viewer 不是产品间数据隔离。此次改动未提交或推送。
+
+## Archify 接入图与部署分步讲解（2026-12-15）
+
+用户要求将接入关系图和每步操作讲解加入部署教程。本轮只修改本地教程、图示源文件/产物和文档增强脚本；未访问或修改服务器，未调整运行配置，保留此前未提交改动。新增 skywalking/docs/deployment-walkthrough.md，从根 README、模块 README 和 DEPLOYMENT.md 建立入口。
+
+图示使用 Archify 官方源码 3383334ae2d443457af080e4f611e94c26cf12a6，依据当前工作区教程与配置编写，不标记为已提交源码证据或实时运行拓扑。接入图区分 Agent 上报、Horizon 查询和本地 AI MCP 路径；说明默认仅发布 UI、跨主机需要另行设计上报入口、业务和观测栈 .env 分开维护、未启用日志采集。部署流程包含范围/容量/备份/镜像/凭据/启动/Agent/合并/重建/验收/交接，失败只定向回退。
+
+交付两份 Archify 原生交互图、两份样式内嵌静态 SVG、原生 Story Stage 和三个 JSON 源文件。scripts/enhance-archify-story.mjs 在原生 Stage 上增加上一步/下一步、完整操作说明和默认暂停；不修改 Archify 包，不执行部署命令。Story 为 14 段，保留异常回退的条件语义。
+
+| 验证项 | 实际结果 |
+| --- | --- |
+| Archify finalize | 未通过：Windows 沙箱的 fs.link 返回 EPERM，无法安全发布校验记录；独立 validate 的临时 HTML 发布也受同类限制。不将其表述为完整发布或官方浏览器门禁通过 |
+| 替代编译与结构检查 | 使用同版 Archify 内存编译/渲染接口及原有 schema、布局校验器；两图各 9 项 HTML/SVG 检查通过、composition issues 为 0，Story schema 和实际节点引用检查通过；未修改或关闭校验器 |
+| 静态视觉检查 | 将两份内嵌样式 SVG 以 1000px 宽栅格化后实际查看，核对中文、连线、节点顺序与第 10 步通过条件；这是静态 SVG 检查，不是浏览器截图 |
+| Story DOM smoke | JSDOM 中加载原生 Stage 与增强脚本；14 段逐步前进、后退、首尾限制、直接选段、默认暂停及完整说明通过，脚本错误为 0。SVG 动画与布局 API 使用替身，不据此声明真实浏览器显示通过 |
+| 真实浏览器 | not executed：Playwright 启动 Chrome 时 crash server failed to launch 并退出；可用的浏览器控制工具也因 helper 路径缺失无法启动 |
+| 本地文档与静态验证 | 53 处本地链接/Markdown 锚点通过，三份 HTML 内嵌 JSON/JavaScript 语法通过，现有 npm test 9 项通过，git diff --check 通过 |
+
+操作指令、完成条件和停止条件已对照现有主手册；HTML/JSON 不包含真实节点 IP、令牌、哈希或业务 payload。渲染和 DOM 检查依赖保存在本机工具目录，未加入工程运行依赖。本轮没有 commit、push 或部署；真实浏览器中播放、文字排版和导出视频仍需后续人工或可用浏览器验证。
+
+## 部署导览增加阶段分支（2026-12-15）
+
+用户反馈原图偏线性。本轮将导览丰富为四份阶段分支图：准备阶段区分首次/更新/条件不足；观测栈区分直拉/离线并汇合到镜像核实；探针接入区分同机/跨机，入口就绪后再适配插件与合并配置；验收区分通过/无数据定位/业务或资源回归后的恢复。原 11 步长图保留为顺序清单，不再作为主要动态讲解图。
+
+Story 更新为四视图、16 段（开场、14 个讲解点、结束），底图随阶段切换。新增四阶段跳转导航，每个讲解点展示输入、动作、完成条件与异常出口四张说明卡；保持默认暂停、前后翻页与直接选段。增强控件尊重原生导出锁定状态，不能在视频导出期间改动时间轴。新增 deployment-choreography.json 保存多图编排，中文讲解仍由 deployment-story.json 维护；两者顺序对应。
+
+四份阶段图使用同版 Archify 内存编译与原校验器生成，每份 9 项 HTML/SVG 结构检查通过、composition issues 为 0；Story schema、四视图节点引用与时间轴编排检查通过。探针图从过高的初版布局调整为两行，节点、边、标签与含义保持；静态 SVG 以 1100px 宽栅格化，实际查看四份图的文字、分支与汇合，方向与现有教程一致。
+
+JSDOM 交互检查通过：16 段前后翻页、首尾限制、四阶段直接跳转与当前阶段标识、四类说明内容同步、原生选段、初始暂停和导出锁定，脚本错误为 0。65 处本地链接/Markdown 锚点通过，7 份 HTML 内嵌 JS/JSON 语法通过，现有 npm test 9 项通过，git diff --check 通过。
+
+这仍是 DOM 模拟与静态图检查，未重新宣称真实浏览器布局/动画/视频导出通过；此前记录的浏览器启动与 Archify 硬链接发布限制仍适用。本轮仅修改本地教程图示及增强脚本，不访问服务器、不修改部署配置、不提交或推送。
+
+## 手动导览改为稳定图面与颜色高亮（2026-12-15）
+
+用户要求下一步时突出当前节点和路径，而非只放大。确认原 deployment-choreography.json 每步 focus 触发 Archify 镜头缩放，本轮移除该编排中的镜头 focus；讲解 JSON 保留各步节点选择，增强脚本按 view 和 node id 实现强调。默认暂停，手动下一步/上一步/阶段跳转/直接选段即时更新绿色节点、橙色路径与箭头、其他节点淡化；同阶段保持完整图面，跨阶段切换局部图。开场/结束清除节点强调，保留全貌。
+
+播放功能保持，颜色提示跟随步序。暂停时固定当前视图、不依赖刚 seek 到的淡入帧；原生视频导出锁定期间清除阅读高亮并恢复原箭头，避免改变导出帧，结束后恢复阅读状态。高亮表示讲解位置，不代表健康状态或实际执行某条分支；教程已注明。
+
+验证：原多阶段 DOM smoke 通过；新增 DOM 检查覆盖 16 段正向/反向高亮、边箭头引用、镜头配置不变、开场结束复位与直接选段，脚本错误为 0。抽取静态 SVG 并应用对应颜色语义后栅格化实际查看，确认绿色节点、相关路径与淡化层次；不将静态预览称为真实浏览器截图。脚本语法、Story schema/节点引用与 git diff --check 通过。此前真实浏览器启动限制仍适用，未验证真实浏览器 CSS 动画和视频导出。
+
+本轮只修改增强脚本、Story 编排/生成 HTML、教程与验证记录；无服务器操作、运行配置变更、commit 或 push。

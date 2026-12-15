@@ -1,0 +1,222 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "SkyWalking 部署与探针接入步骤",
+    "locale": "zh-CN",
+    "output": "skywalking/docs/diagrams/deployment-workflow.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "steps",
+      "label": "首次部署与业务接入"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "scope",
+      "lane": "steps",
+      "col": 0,
+      "type": "security",
+      "label": "01 确认范围",
+      "sublabel": "目标、目录与授权",
+      "explanation": "先确认服务器、环境用途、观测栈目录、业务 Compose 路径、Docker 网络和本次操作授权。默认是同机 Docker 接入；跨主机需先设计上报入口，不能复用 bridge 别名。完成条件：输入唯一明确；未知归属、端口冲突或网络冲突时停止。 参考：DEPLOYMENT.md 第 1 节"
+    },
+    {
+      "id": "preflight",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "02 检查资源",
+      "sublabel": "CPU、内存、Swap、磁盘",
+      "explanation": "在工作站执行 npm ci --ignore-scripts、npm test、git diff --check。取得远端只读授权后，检查 Docker/Compose、CPU、可用内存、Swap 活动、磁盘和监听端口，记录既有健康状态。完成条件：容量与兼容性可接受；不把已有 unhealthy 当成本次故障。 参考：DEPLOYMENT.md 第 2 节"
+    },
+    {
+      "id": "backup",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "03 备份与发布",
+      "sublabel": "目录外备份、哈希核对",
+      "explanation": "已有部署先在部署目录外备份 compose.yaml、config/horizon.yaml、.env 及容器 ID/StartedAt/image 基线，限制备份权限。发布审核过的配置并核对 SHA256；保留 data、Agent、日志及凭据。新机器先核实路径归属再建目录。 参考：DEPLOYMENT.md 第 3 节"
+    },
+    {
+      "id": "images",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "04 准备镜像",
+      "sublabel": "固定版本、失败走离线",
+      "explanation": "准备 OAP 11.1.0、BanyanDB 0.11.0、Horizon UI 1.1.0。确认 image inspect、架构和来源校验；缓存镜像可复用。拉取失败转 image-transfer.md 的离线分支，禁止静默替换为 latest。 参考：DEPLOYMENT.md 第 4 节"
+    },
+    {
+      "id": "credentials",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "05 配置与凭据",
+      "sublabel": "独立 .env、最小权限",
+      "explanation": "在观测栈 .env 配置路径、网络、UI 绑定和一天 TTL，准备管理员哈希。首次 MCP 初始化运行 scripts/init-mcp.py，生成 viewer 哈希、token 摘要和受限分发件；已有凭据禁止覆盖。核实数据目录权限，Compose config --quiet 通过。 参考：DEPLOYMENT.md 第 5 节 / docs/mcp.md"
+    },
+    {
+      "id": "stack",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "06 启动观测栈",
+      "sublabel": "先存储，再 OAP、UI",
+      "explanation": "首次启动使用 compose.yaml up -d --pull never --wait，按依赖等待 BanyanDB、OAP、UI。先验证健康、登录、OAP 查询和实际客户端可达性；健康通过不等于 Trace 验收。已有部署只更新获准组件，MCP/UI 配置只更新 UI。 参考：DEPLOYMENT.md 第 6—7 节"
+    },
+    {
+      "id": "agent",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "07 准备探针",
+      "sublabel": "校验包、匹配插件",
+      "explanation": "另行获准业务接入后，校验 Java Agent 9.8.0 的 SHA512 与签名，检查解压路径。核实实际 JDK/框架版本：MVC 6 与 Gateway 3.x 按手册用独立插件副本，不改已共享的基础 Agent。建立服务日志目录并核实写权限。 参考：README.md Agent 准备与插件适配"
+    },
+    {
+      "id": "merge",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "08 合并业务配置",
+      "sublabel": "保留原镜像与启动参数",
+      "explanation": "只在原业务 Compose 追加 JAVA_TOOL_OPTIONS、服务名、OAP 地址、Agent 日志和只读 Agent / 可写日志挂载；合并已有环境参数和 volumes，业务 .env 单独提供 SKW_ROOT。当前 SQL/HTTP 参数采集关闭；不要把讨论中的开关配置当成已落地。 参考：docs/product-compose-changes.md"
+    },
+    {
+      "id": "recreate",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "09 逐服务重建",
+      "sublabel": "获准短暂中断后执行",
+      "explanation": "比较完整解析配置和原 image ID；仅重建获准服务，使用原 docker-compose.yaml 执行 up -d --no-deps。不要先 down，不用 restart 应用新环境变量。每个服务通过健康与 Trace 检查后再继续；设备网关另查会话重连与消息恢复。 参考：README.md 启动观测栈与业务接入"
+    },
+    {
+      "id": "verify",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "10 验收与回退",
+      "sublabel": "安全请求、时间窗一致",
+      "explanation": "使用已确认安全的只读请求，查询服务、实例和真实 Trace，确认实际触发的入口/客户端/JDBC Span。核对 CPU、内存、Swap、错误日志和非目标容器基线；MCP 验证匿名拒绝、握手、工具列表及真实查询，不输出 token、SQL 参数或业务原文。 参考：DEPLOYMENT.md 第 7 节 / docs/mcp.md 验证失败时停止扩大接入，恢复本次目标服务配置并按获准范围定向回退，保留数据。"
+    },
+    {
+      "id": "handover",
+      "lane": "steps",
+      "col": 0,
+      "type": "backend",
+      "label": "11 留存交接",
+      "sublabel": "证据、限制与恢复入口",
+      "explanation": "记录来源版本与文件哈希、备份位置、实际更新服务、健康与查询结果、资源增量及未验证项。真实地址与凭据位置只保存在受限本机记录。没有等负载对照时，不能把容器内存差异称为 Agent 增量。 参考：DEPLOYMENT.md 第 7 节交接表"
+    }
+  ],
+  "edges": [
+    {
+      "id": "scope-to-preflight",
+      "from": "scope",
+      "to": "preflight",
+      "variant": "emphasis"
+    },
+    {
+      "id": "preflight-to-backup",
+      "from": "preflight",
+      "to": "backup",
+      "variant": "emphasis"
+    },
+    {
+      "id": "backup-to-images",
+      "from": "backup",
+      "to": "images",
+      "variant": "emphasis"
+    },
+    {
+      "id": "images-to-credentials",
+      "from": "images",
+      "to": "credentials",
+      "variant": "emphasis"
+    },
+    {
+      "id": "credentials-to-stack",
+      "from": "credentials",
+      "to": "stack",
+      "variant": "emphasis"
+    },
+    {
+      "id": "stack-to-agent",
+      "from": "stack",
+      "to": "agent",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-to-merge",
+      "from": "agent",
+      "to": "merge",
+      "variant": "emphasis"
+    },
+    {
+      "id": "merge-to-recreate",
+      "from": "merge",
+      "to": "recreate",
+      "variant": "emphasis"
+    },
+    {
+      "id": "recreate-to-verify",
+      "from": "recreate",
+      "to": "verify",
+      "variant": "emphasis"
+    },
+    {
+      "id": "verify-to-handover",
+      "from": "verify",
+      "to": "handover",
+      "variant": "emphasis",
+      "label": "通过"
+    }
+  ],
+  "mainPath": [
+    "scope",
+    "preflight",
+    "backup",
+    "images",
+    "credentials",
+    "stack",
+    "agent",
+    "merge",
+    "recreate",
+    "verify",
+    "handover"
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "操作边界",
+      "items": [
+        "先验证观测栈，再逐个接入业务；每步以手册完成条件为准。",
+        "这是部署教程示意，不执行命令，也不代表服务器实时状态。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "跨主机前置条件",
+      "items": [
+        "skw-oap 是同机 Docker 网络别名，跨节点不能直接使用。",
+        "远端 Agent 入口需另行设计并授权；默认不发布 OAP/BanyanDB。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "失败分支",
+      "items": [
+        "第 10 步失败：停止扩大接入，按本次备份定向恢复；保留数据。",
+        "只有验证通过才进入交接，不执行整栈 down 或 down -v。"
+      ]
+    }
+  ]
+}

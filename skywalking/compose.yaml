@@ -81,6 +81,7 @@ services:
     cpus: 1
     environment:
       HORIZON_ADMIN_HASH: ${HORIZON_ADMIN_HASH:?set a locally generated Argon2id hash}
+      HORIZON_MCP_VIEWER_HASH: ${HORIZON_MCP_VIEWER_HASH:?set a locally generated MCP viewer Argon2id hash}
       NODE_OPTIONS: --max-old-space-size=512
     ports:
       - '${UI_BIND_IP:-127.0.0.1}:${UI_PORT:-18081}:8081'
@@ -88,6 +89,18 @@ services:
       - type: bind
         source: ./config/horizon.yaml
         target: /app/horizon.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT}/secrets
+        target: /run/horizon-secrets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./config/layers/general.i18n.zh-CN.json
+        target: /app/bundled_templates/layers/general.i18n.zh-CN.json
         read_only: true
         bind:
           create_host_path: false

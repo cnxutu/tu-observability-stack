@@ -1,0 +1,107 @@
+# 逐个合并到业务 Compose 并重建验收，统一网关最后接入。
+# 视频服务单独启用 Spring MVC 6.x，统一网关单独启用 Gateway 3.x；使用独立 Agent 副本。
+services:
+  c-video-center:
+    environment:
+      JAVA_TOOL_OPTIONS: -javaagent:/opt/skywalking-agent/skywalking-agent.jar
+      SW_AGENT_NAME: c-video-center
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: skw-oap:11800
+      SW_LOGGING_DIR: /var/log/skywalking-agent
+      SW_LOGGING_MAX_FILE_SIZE: "20971520"
+      SW_LOGGING_MAX_HISTORY_FILES: "3"
+      SW_JDBC_TRACE_SQL_PARAMETERS: "false"
+      SW_PLUGIN_TOMCAT_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_HTTPCLIENT_COLLECT_HTTP_PARAMS: "false"
+    volumes:
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/agent/skywalking-agent-9.8.0-spring6
+        target: /opt/skywalking-agent
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/logs/agent/c-video-center
+        target: /var/log/skywalking-agent
+        bind:
+          create_host_path: false
+  c-system:
+    environment:
+      JAVA_TOOL_OPTIONS: -javaagent:/opt/skywalking-agent/skywalking-agent.jar
+      SW_AGENT_NAME: c-system
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: skw-oap:11800
+      SW_LOGGING_DIR: /var/log/skywalking-agent
+      SW_LOGGING_MAX_FILE_SIZE: "20971520"
+      SW_LOGGING_MAX_HISTORY_FILES: "3"
+      SW_JDBC_TRACE_SQL_PARAMETERS: "false"
+      SW_PLUGIN_TOMCAT_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_HTTPCLIENT_COLLECT_HTTP_PARAMS: "false"
+    volumes:
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/agent/skywalking-agent-9.8.0
+        target: /opt/skywalking-agent
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/logs/agent/c-system
+        target: /var/log/skywalking-agent
+        bind:
+          create_host_path: false
+  c-tag:
+    environment:
+      JAVA_TOOL_OPTIONS: -javaagent:/opt/skywalking-agent/skywalking-agent.jar
+      SW_AGENT_NAME: c-tag
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: skw-oap:11800
+      SW_LOGGING_DIR: /var/log/skywalking-agent
+      SW_LOGGING_MAX_FILE_SIZE: "20971520"
+      SW_LOGGING_MAX_HISTORY_FILES: "3"
+      SW_JDBC_TRACE_SQL_PARAMETERS: "false"
+      SW_PLUGIN_TOMCAT_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_HTTPCLIENT_COLLECT_HTTP_PARAMS: "false"
+    volumes:
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/agent/skywalking-agent-9.8.0
+        target: /opt/skywalking-agent
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/logs/agent/c-tag
+        target: /var/log/skywalking-agent
+        bind:
+          create_host_path: false
+  c-gateway:
+    environment:
+      JAVA_TOOL_OPTIONS: -javaagent:/opt/skywalking-agent/skywalking-agent.jar
+      SW_AGENT_NAME: c-gateway
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: skw-oap:11800
+      SW_LOGGING_DIR: /var/log/skywalking-agent
+      SW_LOGGING_MAX_FILE_SIZE: "20971520"
+      SW_LOGGING_MAX_HISTORY_FILES: "3"
+      SW_JDBC_TRACE_SQL_PARAMETERS: "false"
+      SW_PLUGIN_TOMCAT_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_HTTPCLIENT_COLLECT_HTTP_PARAMS: "false"
+    volumes:
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/agent/skywalking-agent-9.8.0-gateway
+        target: /opt/skywalking-agent
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/logs/agent/c-gateway
+        target: /var/log/skywalking-agent
+        bind:
+          create_host_path: false

@@ -24,7 +24,7 @@ after(() => {
 
 /** 仅运行 Compose config，永远不访问 Docker daemon 或创建容器。 */
 function config(files = [composeFile], overrides = {}, envFile = template, format = 'json') {
-  const env = { ...process.env, ...defaults, HORIZON_ADMIN_HASH: testHash, ...overrides };
+  const env = { ...process.env, ...defaults, HORIZON_ADMIN_HASH: testHash, HORIZON_MCP_VIEWER_HASH: testHash, ...overrides };
   const result = spawnSync('docker', [
     'compose', '--env-file', envFile,
     ...files.flatMap(file => ['-f', file]), 'config',
@@ -91,7 +91,7 @@ test('持久化覆盖四类 BanyanDB 数据，绑定路径缺失时不自动创�
 });
 
 test('缺少账号哈希或业务网络时拒绝渲染', () => {
-  for (const key of ['HORIZON_ADMIN_HASH', 'BUSINESS_NETWORK', 'SKW_ROOT', 'OAP_IMAGE']) {
+  for (const key of ['HORIZON_ADMIN_HASH', 'HORIZON_MCP_VIEWER_HASH', 'BUSINESS_NETWORK', 'SKW_ROOT', 'OAP_IMAGE']) {
     const result = config([composeFile], { [key]: '' });
     assert.notEqual(result.status, 0, key);
     assert.ok(result.stderr.includes(key), key);
@@ -120,13 +120,31 @@ test('外部环境可指定 UI 内网绑定地址；省略地址时保持 loopba
   assert.equal(fallback.services.ui.ports[0].host_ip, '127.0.0.1');
 });
 
-test('UI 使用外部哈希和本地模板，关闭首期未使用的附加能力', () => {
+test('UI 使用外部哈希和只读 MCP 账号，令牌目录只读且不自动创建', () => {
   const ui = parseDocument(readFileSync(join(moduleDir, 'config/horizon.yaml'), 'utf8')).toJS();
   assert.equal(ui.auth.local.users[0].passwordHash, '${HORIZON_ADMIN_HASH}');
   assert.equal(ui.auth.backend, 'local');
   assert.equal(ui.rbac.enabled, true);
   assert.equal(ui.templates.mode, 'readonly');
-  for (const name of ['ai', 'mcp', 'debugLog', 'sourceMaps']) assert.equal(ui[name].enabled, false);
+  for (const name of ['ai', 'debugLog', 'sourceMaps']) assert.equal(ui[name].enabled, false);
+  assert.equal(ui.mcp.enabled, true);
+  assert.equal(ui.auth.tokensFile, '/run/horizon-secrets/api-tokens.json');
+  const viewer = ui.auth.local.users.find(user => user.username === 'mcp-viewer');
+  assert.deepEqual(viewer.roles, ['viewer']);
+  assert.equal(viewer.passwordHash, '${HORIZON_MCP_VIEWER_HASH}');
+  const mount = rendered().services.ui.volumes.find(v => v.target === '/run/horizon-secrets');
+  assert.equal(mount.read_only, true);
+  assert.equal(mount.bind.create_host_path, false);
+});
+
+test('GENERAL 中文展示覆盖保留仪表盘翻译，作为只读文件挂载', () => {
+  const translation = JSON.parse(readFileSync(join(moduleDir, 'config/layers/general.i18n.zh-CN.json'), 'utf8'));
+  assert.equal(translation.alias, '设备巡检平台');
+  assert.ok(translation.dashboards.service.length > 0);
+  const mount = rendered().services.ui.volumes.find(v => v.target === '/app/bundled_templates/layers/general.i18n.zh-CN.json');
+  assert.ok(mount.source.endsWith('general.i18n.zh-CN.json'));
+  assert.equal(mount.read_only, true);
+  assert.equal(mount.bind.create_host_path, false);
 });
 
 test('接入片段合并后保留业务镜像、JVM 参数、端口、网络和原有挂载', () => {
@@ -157,4 +175,36 @@ test('接入片段合并后保留业务镜像、JVM 参数、端口、网络和�
   assert.ok(service.environment.JAVA_TOOL_OPTIONS.includes('-javaagent:' + agent.target + '/skywalking-agent.jar'));
   assert.equal(service.environment.SW_LOGGING_DIR, '/var/log/skywalking-agent');
   assert.ok(service.volumes.some(v => v.target === service.environment.SW_LOGGING_DIR));
+});
+
+test('公共服务接入保留原配置，响应式网关使用独立 Agent 与服务日志', () => {
+  const names = ['c-video-center', 'c-system', 'c-tag', 'c-gateway'];
+  const baseline = {
+    services: Object.fromEntries(names.map(name => [name, {
+      image: 'example.invalid/' + name + ':review',
+      environment: { JAVA_OPTS: '-Xms512m -Xmx1g', ORIGINAL: 'preserved' },
+      volumes: [{ type: 'bind', source: '/srv/business/' + name, target: '/app/logs' }],
+      networks: ['business'],
+    }])),
+    networks: { business: { external: true, name: defaults.BUSINESS_NETWORK } },
+  };
+  const file = join(fixtureDir, 'shared-business.yaml');
+  writeFileSync(file, stringify(baseline));
+  const model = rendered([file, join(moduleDir, 'examples/shared-services-agent.patch.yaml')]);
+  for (const name of names) {
+    const s = model.services[name];
+    assert.equal(s.image, baseline.services[name].image);
+    assert.equal(s.environment.JAVA_OPTS, '-Xms512m -Xmx1g');
+    assert.equal(s.environment.ORIGINAL, 'preserved');
+    assert.equal(s.environment.SW_AGENT_NAME, name);
+    assert.equal(s.environment.SW_AGENT_COLLECTOR_BACKEND_SERVICES, 'skw-oap:11800');
+    assert.deepEqual(Object.keys(s.networks), ['business']);
+    assert.ok(s.volumes.some(v => v.target === '/app/logs'));
+    const agent = s.volumes.find(v => v.target === '/opt/skywalking-agent');
+    assert.equal(agent.read_only, true);
+    assert.equal(agent.bind.create_host_path, false);
+    const suffix = name === 'c-gateway' ? '-gateway' : name === 'c-video-center' ? '-spring6' : '';
+    assert.ok(agent.source.endsWith('skywalking-agent-9.8.0' + suffix));
+    assert.ok(s.volumes.find(v => v.target === '/var/log/skywalking-agent').source.endsWith('/logs/agent/' + name));
+  }
 });

@@ -4,6 +4,10 @@
 
 新机器部署或让 AI 接续部署时，从 [SkyWalking 部署手册](skywalking/DEPLOYMENT.md) 开始；该入口包含逐步完成条件与离线镜像分支。
 
+先了解组件关系和操作顺序，可阅读 [SkyWalking 接入图与分步讲解](skywalking/docs/deployment-walkthrough.md)。
+
+本地 AI 查询服务、指标和链路，见 [Horizon MCP 初始化与连接](skywalking/docs/mcp.md)。
+
 ~~~text
 skywalking/          观测栈部署、配置和业务接入示例
 scripts/             本地与 CI 共用的静态配置验证

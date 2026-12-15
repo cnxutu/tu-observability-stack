@@ -2,7 +2,7 @@
 
 本模块部署 BanyanDB standalone、SkyWalking OAP、Horizon UI。首期让 b-inspection-platform 的 HTTP 请求、实际发生的 JDBC 和受支持客户端调用形成可查询 trace。只给该服务安装 Agent 时，不承诺下游内部 span、设备链路或所有异步任务贯通。
 
-已完成开发环境观测栈部署，巡检服务、IoT 服务和网关均接入 Agent。已验证巡检与 IoT、网关与 IoT 两段跨服务 trace，以及 HTTP、MQ、JDBC、Feign、缓存 span；尚未证明同一 trace 覆盖三个业务服务，也未完成负载与数据恢复验证。新机器首次部署、恢复上下文和更新部署统一从 [部署操作手册](DEPLOYMENT.md) 开始；下文提供配置与接入参考，实际结果见 [验证记录](../docs/verification.md)。
+已完成开发环境观测栈部署，巡检、IoT、设备网关、视频、统一网关、系统、标签共七个服务已接入 Agent。实测有多段跨服务 trace，包括巡检/IoT、设备网关/IoT、系统/IoT/设备网关、统一网关/系统；这不代表所有请求或设备链路都完整贯通，负载、媒体会话恢复和数据恢复仍需专项验证。新机器首次部署、恢复上下文和更新部署统一从 [部署操作手册](DEPLOYMENT.md) 开始；下文提供配置与接入参考，实际结果见 [验证记录](../docs/verification.md)。
 
 了解本次业务部署目录新增/修改/删除了哪些文件，或准备接入下一个 Docker Java 服务时，读 [业务 Compose 改动清单与新增服务指南](docs/product-compose-changes.md)。
 
@@ -27,6 +27,8 @@
 - [Horizon 镜像和配置](https://github.com/apache/skywalking-horizon-ui/blob/v1.1.0/docs/setup/container-image.md)
 
 ## 文件与运行目录
+
+接入关系与实施顺序见 [部署图解](docs/deployment-walkthrough.md)，支持离线浏览及逐步讲解，包含可编辑 JSON 源文件。
 
 将本模块内容发布到部署目录，例如 /home/data/skw；保留 config/ 的相对位置。
 
@@ -72,9 +74,11 @@ printf '%s' "$skw_ui_password" | docker run --rm -i \
 unset skw_ui_password
 ~~~
 
-将生成结果保存到本地 .env 的 HORIZON_ADMIN_HASH，值用单引号包住以保留美元符号。不要将哈希或含哈希的 compose config 输出提交、贴到日志或会话。使用 config --quiet 校验。UI 源码关闭 AI、MCP、source-map 上传和 wire debug log，使用内置 readonly 模板；这不等于禁用所有 admin 功能。默认通过 SSH 隧道访问，也可按下方方式授权内网直连。
+将生成结果保存到本地 .env 的 HORIZON_ADMIN_HASH，值用单引号包住以保留美元符号。不要将哈希或含哈希的 compose config 输出提交、贴到日志或会话。UI 启用只读 MCP，内置 AI、source-map 上传和 wire debug log 保持关闭，使用内置 readonly 模板；这不等于禁用所有 admin 功能。首次启动前还须按 [MCP 初始化与本地 AI 连接](docs/mcp.md) 生成专用 viewer 哈希和令牌摘要，再使用 config --quiet 校验。默认通过 SSH 隧道访问，也可按下方方式授权内网直连。
 
 ## UI 访问方式
+
+中文 GENERAL 层显示为“设备巡检平台”，菜单和页面标题共用该名称。config/layers/general.i18n.zh-CN.json 基于 Horizon UI v1.1.0 完整中文覆盖模板，仅修改 alias，通过只读文件挂载保留其他翻译；升级镜像时需与对应版本模板核对。该显示名不改变 GENERAL 的服务归属、服务名或访问权限，其他语言仍用上游名称。维护显示名称后只重建 UI，部署时需同步该配置文件。
 
 默认 UI_BIND_IP=127.0.0.1，使用 SSH 隧道后访问本机端口。若明确允许内网客户端访问，在目标环境 .env 中将 UI_BIND_IP 改为服务器实际内网 IP，保留 UI_PORT=18081，然后仅应用 UI：
 
@@ -149,6 +153,10 @@ BanyanDB 健康后启动 OAP，查询端口就绪后启动 UI。健康探针只�
 审核 [巡检服务接入片段](examples/inspection-agent.patch.yaml)，合并到业务 docker-compose.yaml 的 b-inspection-platform：
 
 接入 IoT 服务与网关时，使用 [IoT 接入片段](examples/iot-agent.patch.yaml)。两个服务分别使用自己的 SW_AGENT_NAME 和日志子目录；按 c-iot → 健康与上报验收 → c-iot-gateway 的顺序逐个重建。网关重建可能中断设备会话，重连、在线状态和消息恢复需单独检查。保留原协议端口、挂载制品和已有健康检查。
+
+接入视频、系统、标签和统一网关时，使用 [公共服务接入片段](examples/shared-services-agent.patch.yaml)。统一网关运行 Spring Cloud Gateway 3.1.x，使用独立目录 skywalking-agent-9.8.0-gateway：从校验过的同版 Agent 复制，再仅将 optional-plugins/apm-spring-cloud-gateway-3.x-plugin-9.8.0.jar 复制到该副本 plugins/。其他服务继续只读共享基础 Agent。不要把 Gateway 插件装进共享目录；Spring Gateway 不需要再启用 WebFlux server 或 Netty HTTP 插件。实际运行版本变化时重新核对插件兼容性，参见 [官方 Gateway 插件说明](https://github.com/apache/skywalking-java/blob/v9.8.0/docs/en/setup/service-agent/java-agent/agent-optional-plugins/spring-gateway.md)。
+
+视频服务实际为 Java 21 / Spring Boot 3.4 / Spring MVC 6，使用另一个副本 skywalking-agent-9.8.0-spring6，仅从 optional-plugins 启用 apm-springmvc-annotation-6.x-plugin-9.8.0.jar。基础 Agent 能采集定时任务，不代表 MVC 6 的 HTTP 已增强；需要分别验证。系统、标签和先前的 Java 8 服务继续使用基础 Agent。
 
 - environment 和 volumes 按键及挂载目标追加，不能整块覆盖。若 JAVA_TOOL_OPTIONS 已存在，应合并并检查重复 javaagent。
 - 保留业务原镜像、JAVA_OPTS、网络、端口、凭据引用与挂载。

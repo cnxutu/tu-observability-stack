@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "验收：将无数据与业务故障分开处理",
+    "locale": "zh-CN",
+    "output": "skywalking/docs/diagrams/deployment-acceptance.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "verify",
+      "type": "security",
+      "label": "执行分层验收",
+      "sublabel": "服务健康 + 真实 Trace",
+      "explanation": "用安全只读请求确认服务、实例、Span；观察资源、错误与非目标容器基线，MCP 另验证认证和真实查询。"
+    },
+    {
+      "id": "passed",
+      "type": "backend",
+      "label": "健康与链路均通过",
+      "sublabel": "记录后再扩大",
+      "explanation": "验收覆盖实际入口和触发的客户端/JDBC Span；不承诺未触发的调用已覆盖。"
+    },
+    {
+      "id": "missing",
+      "type": "backend",
+      "label": "服务健康但无链路",
+      "sublabel": "先检查采集通路",
+      "explanation": "依次检查时间窗、Agent 加载、网络、插件与采样；不把无 Trace 直接判为业务故障。"
+    },
+    {
+      "id": "regression",
+      "type": "security",
+      "label": "出现业务或资源回归",
+      "sublabel": "停止扩大接入",
+      "explanation": "启动失败、异常增多、延迟或内存不可接受时，停止继续接入。"
+    },
+    {
+      "id": "diagnose",
+      "type": "backend",
+      "label": "保留证据再决定",
+      "sublabel": "只读定位，不盲目重启",
+      "explanation": "先定位最小断点，修复需在获准范围内；结果不明确时保留未验证项。"
+    },
+    {
+      "id": "rollback",
+      "type": "security",
+      "label": "定向恢复本次变更",
+      "sublabel": "目标服务 / UI 分别回退",
+      "explanation": "业务恢复本次 Compose/环境项，UI 配置只回退 UI；保留数据，不做 down -v 或整栈清理。"
+    },
+    {
+      "id": "handover",
+      "type": "database",
+      "label": "沉淀交接记录",
+      "sublabel": "来源、备份、证据与限制",
+      "explanation": "记录版本、哈希、验证窗口和实际变更；不能用不同服务器的总占用差异代替 Agent 增量。"
+    }
+  ],
+  "connections": [
+    {
+      "id": "link0",
+      "from": "verify",
+      "to": "passed",
+      "label": "通过"
+    },
+    {
+      "id": "link1",
+      "from": "verify",
+      "to": "missing",
+      "label": "无数据"
+    },
+    {
+      "id": "link2",
+      "from": "verify",
+      "to": "regression",
+      "label": "有回归",
+      "variant": "security"
+    },
+    {
+      "id": "link3",
+      "from": "passed",
+      "to": "handover",
+      "label": "交接"
+    },
+    {
+      "id": "link4",
+      "from": "missing",
+      "to": "diagnose",
+      "label": "取证"
+    },
+    {
+      "id": "link5",
+      "from": "regression",
+      "to": "rollback",
+      "label": "按获准范围",
+      "variant": "security"
+    },
+    {
+      "id": "link6",
+      "from": "diagnose",
+      "to": "handover",
+      "label": "记录未决项"
+    },
+    {
+      "id": "link7",
+      "from": "rollback",
+      "to": "handover",
+      "label": "记录恢复结果"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "读图方式",
+      "items": [
+        "连线表示条件成立后的下一动作，不是所有分支都要执行。",
+        "图中说明来自部署教程，不连接服务器，也不代表当前运行状态。"
+      ]
+    }
+  ]
+}

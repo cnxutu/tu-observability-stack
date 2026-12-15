@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "kind": "story-choreography",
+  "title": "SkyWalking 部署决策与接入导览",
+  "caption": "先看阶段全貌，再按条件选择路径。手动下一步会切换当前阶段的局部图；演示不会连接服务器。",
+  "locale": "zh-CN",
+  "loop": false,
+  "views": [
+    {
+      "id": "preparation",
+      "type": "architecture",
+      "input": "deployment-preparation.html"
+    },
+    {
+      "id": "stack",
+      "type": "architecture",
+      "input": "deployment-stack.html"
+    },
+    {
+      "id": "agent",
+      "type": "architecture",
+      "input": "deployment-agent.html"
+    },
+    {
+      "id": "acceptance",
+      "type": "architecture",
+      "input": "deployment-acceptance.html"
+    }
+  ],
+  "steps": [
+    {
+      "view": "preparation",
+      "duration": 4,
+      "title": "先看部署分支全貌",
+      "body": "先看阶段全貌，再按条件选择路径。手动下一步会切换当前阶段的局部图；演示不会连接服务器。"
+    },
+    {
+      "view": "preparation",
+      "duration": 8,
+      "title": "先确认这次改什么",
+      "body": "从目标与容量开始"
+    },
+    {
+      "view": "preparation",
+      "duration": 8,
+      "title": "首次部署与更新走不同路径",
+      "body": "两条路径不是顺序步骤"
+    },
+    {
+      "view": "preparation",
+      "duration": 8,
+      "title": "把恢复入口准备好再发布",
+      "body": "备份与发布分开记录"
+    },
+    {
+      "view": "stack",
+      "duration": 8,
+      "title": "直拉失败时进入离线分支",
+      "body": "直拉 / 离线在校验节点汇合"
+    },
+    {
+      "view": "stack",
+      "duration": 8,
+      "title": "首次生成与已有保留要分清",
+      "body": "路径 / 网络 / TTL / 账号"
+    },
+    {
+      "view": "stack",
+      "duration": 8,
+      "title": "启动之后先验收观测栈",
+      "body": "BanyanDB → OAP → UI"
+    },
+    {
+      "view": "agent",
+      "duration": 8,
+      "title": "先选同机还是跨机上报",
+      "body": "同机复用网络 / 跨机另行设计"
+    },
+    {
+      "view": "agent",
+      "duration": 8,
+      "title": "插件分型比“全部启用”更重要",
+      "body": "检查实际 JDK、框架和制品"
+    },
+    {
+      "view": "agent",
+      "duration": 8,
+      "title": "接入修改落在原业务 Compose",
+      "body": "一个环境项集合 + 两类挂载"
+    },
+    {
+      "view": "agent",
+      "duration": 8,
+      "title": "先试点一个，再逐个扩大",
+      "body": "up -d --no-deps <服务名>"
+    },
+    {
+      "view": "acceptance",
+      "duration": 8,
+      "title": "把“健康”和“链路可查”分开验收",
+      "body": "业务 / 采集 / 查询三层验收"
+    },
+    {
+      "view": "acceptance",
+      "duration": 8,
+      "title": "健康但没 Trace：先查采集通路",
+      "body": "时间窗 → Agent → 网络 → 插件 / 采样"
+    },
+    {
+      "view": "acceptance",
+      "duration": 8,
+      "title": "业务或资源回归：定向恢复",
+      "body": "停止扩大 → 按授权定向回退"
+    },
+    {
+      "view": "acceptance",
+      "duration": 8,
+      "title": "交接要留下可复核的结果",
+      "body": "版本 / 备份 / 差异 / 证据 / 限制"
+    },
+    {
+      "view": "acceptance",
+      "duration": 4,
+      "title": "以证据完成交接",
+      "body": "准备充分再实施，先验证观测栈再接入业务，按证据决定继续、定位或回退。"
+    }
+  ]
+}

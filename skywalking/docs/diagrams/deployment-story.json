@@ -1,0 +1,234 @@
+{
+  "version": 2,
+  "title": "SkyWalking 部署决策与接入导览",
+  "intro": "先看阶段全貌，再按条件选择路径。手动下一步会切换当前阶段的局部图；演示不会连接服务器。",
+  "outro": "准备充分再实施，先验证观测栈再接入业务，按证据决定继续、定位或回退。",
+  "scenes": [
+    {
+      "title": "01 准备与路径选择",
+      "view": "preparation",
+      "points": [
+        {
+          "anchor": "scope",
+          "title": "先确认这次改什么",
+          "text": "先确认环境、资源与授权，再选择部署路径。",
+          "caption": "从目标与容量开始",
+          "guide": {
+            "input": "目标节点、环境用途、部署目录、版本及本次授权。",
+            "action": "核对 CPU、MemAvailable、Swap 活动、磁盘、已有容器健康；记录基线。",
+            "check": "目标与范围唯一，容量足以覆盖启动和业务波动。 工作站静态校验通过；不满足时保留缺口，暂缓部署。",
+            "exception": "余量不足、权限或路径归属不明 → 走“暂缓并补条件”，不继续部署。"
+          },
+          "focus": [
+            "scope",
+            "hold"
+          ]
+        },
+        {
+          "anchor": "fresh",
+          "focus": [
+            "fresh",
+            "update"
+          ],
+          "title": "首次部署与更新走不同路径",
+          "text": "首次准备目录，已有部署先识别受影响组件；不要重新初始化。",
+          "caption": "两条路径不是顺序步骤",
+          "guide": {
+            "input": "目标目录是否已有配置、数据、Agent 与凭据。",
+            "action": "首次：核实路径后准备目录。已有：读取当前配置和镜像，仅定位要更新的部分。",
+            "check": "确认哪些文件是新增、哪些按键修改、哪些必须保留。",
+            "exception": "已有文件来源不明或数据版本未知 → 暂停覆盖。"
+          }
+        },
+        {
+          "anchor": "backup",
+          "title": "把恢复入口准备好再发布",
+          "text": "两条部署路径汇合前，保留本次需要恢复的内容。",
+          "caption": "备份与发布分开记录",
+          "guide": {
+            "input": "既有 Compose、.env、Horizon 配置与容器基线。",
+            "action": "在部署目录外做受限备份；新环境记录目录初始状态，已有环境记录 ID/StartedAt/image。",
+            "check": "备份可定位，发布文件 SHA256 一致，非目标内容未覆盖。",
+            "exception": "备份不完整或差异超范围 → 不进入启动阶段。"
+          }
+        }
+      ]
+    },
+    {
+      "title": "02 观测栈部署",
+      "view": "stack",
+      "points": [
+        {
+          "anchor": "offline",
+          "focus": [
+            "pull",
+            "offline",
+            "verified"
+          ],
+          "title": "直拉失败时进入离线分支",
+          "text": "镜像获取是条件分支，不要求每次两种方式都做。",
+          "caption": "直拉 / 离线在校验节点汇合",
+          "guide": {
+            "input": "固定版本、架构、镜像缓存以及直拉结果。",
+            "action": "先 image inspect 复用已核实缓存；缺少时优先直拉，失败后按离线手册下载、校验、传输、docker load。",
+            "check": "两端归档哈希一致，导入后的 image inspect 成功。",
+            "exception": "摘要、架构或校验不一致 → 停止导入和启动。"
+          }
+        },
+        {
+          "anchor": "credentials",
+          "title": "首次生成与已有保留要分清",
+          "text": "两个部署目录的 .env 独立；MCP 不复用管理员凭据。",
+          "caption": "路径 / 网络 / TTL / 账号",
+          "guide": {
+            "input": "观测栈 .env、UI 绑定、管理员哈希、MCP viewer 凭据状态。",
+            "action": "首次准备管理员与 viewer；已有只按键修改，保留 secrets 与原始分发件。",
+            "check": "权限正确，敏感内容未输出；Compose config --quiet 通过。",
+            "exception": "已有凭据时初始化脚本应拒绝覆盖，先检查现场再决定轮换。"
+          }
+        },
+        {
+          "anchor": "stack",
+          "focus": [
+            "stack",
+            "gate"
+          ],
+          "title": "启动之后先验收观测栈",
+          "text": "首次按依赖启动；已有更新仅应用受影响组件。",
+          "caption": "BanyanDB → OAP → UI",
+          "guide": {
+            "input": "已核实的镜像、目录权限、静态配置和操作授权。",
+            "action": "首次 up -d --pull never --wait；单改 UI/MCP 时仅重建 UI。",
+            "check": "组件稳定，实际客户端可达，管理员登录与 OAP 查询正常。",
+            "exception": "超时先看状态与有限日志，健康不等于真实 Trace 已可查。"
+          }
+        }
+      ]
+    },
+    {
+      "title": "03 业务探针接入",
+      "view": "agent",
+      "points": [
+        {
+          "anchor": "network",
+          "focus": [
+            "network",
+            "same",
+            "remote"
+          ],
+          "title": "先选同机还是跨机上报",
+          "text": "同机别名不等于跨节点地址；先解决网络入口。",
+          "caption": "同机复用网络 / 跨机另行设计",
+          "guide": {
+            "input": "业务 JVM 与 OAP 所在节点、业务 Docker 网络。",
+            "action": "同机：确认 skw-oap:11800 可达。跨机：另行设计受限入口和访问控制，获准后验证。",
+            "check": "明确上报目标，连通性通过，默认不扩大 OAP/BanyanDB 发布范围。",
+            "exception": "跨机通路未打通 → 停在入口设计，不直接复制同机 Compose。"
+          }
+        },
+        {
+          "anchor": "plugin",
+          "title": "插件分型比“全部启用”更重要",
+          "text": "基础 Agent、MVC 6 与 Gateway 3.x 使用适用副本。",
+          "caption": "检查实际 JDK、框架和制品",
+          "guide": {
+            "input": "实际运行 JDK、Spring MVC/Gateway 版本和校验过的 Agent 9.8.0。",
+            "action": "校验包与签名，选基础或独立插件副本，建立服务日志目录。",
+            "check": "Agent 可加载；日志可写；可选插件未污染现有共享目录。",
+            "exception": "定时任务可见不能证明 HTTP 已增强；HTTP 需单独验证。"
+          }
+        },
+        {
+          "anchor": "merge",
+          "title": "接入修改落在原业务 Compose",
+          "text": "追加 Agent，不覆盖业务的镜像、JVM、网络与挂载。",
+          "caption": "一个环境项集合 + 两类挂载",
+          "guide": {
+            "input": "原 docker-compose.yaml、业务 .env、接入片段及 Agent 路径。",
+            "action": "合并 JAVA_TOOL_OPTIONS、服务名、上报地址和日志参数；只读 Agent、可写日志；业务 .env 提供 SKW_ROOT。",
+            "check": "完整解析差异仅含获准目标，image ID 与原制品保持。",
+            "exception": "已有 JVM 参数不能整块覆盖；SQL/HTTP 参数采集保持当前关闭状态。"
+          }
+        },
+        {
+          "anchor": "recreate",
+          "title": "先试点一个，再逐个扩大",
+          "text": "服务重建影响业务，需要获准窗口和对应检查。",
+          "caption": "up -d --no-deps <服务名>",
+          "guide": {
+            "input": "接入备份、解析差异和短暂中断授权。",
+            "action": "仅重建目标服务，一个服务验收后再继续；网关接入另查设备会话、重连与消息恢复。",
+            "check": "启动稳定、业务接口正常、无明显资源回归。",
+            "exception": "不先 down；restart 不会应用新环境变量；出现问题立即停止扩大。"
+          }
+        }
+      ]
+    },
+    {
+      "title": "04 分层验收与退出",
+      "view": "acceptance",
+      "points": [
+        {
+          "anchor": "verify",
+          "focus": [
+            "verify",
+            "passed"
+          ],
+          "title": "把“健康”和“链路可查”分开验收",
+          "text": "既要看到服务正常，也要看到安全请求触发的真实 Span。",
+          "caption": "业务 / 采集 / 查询三层验收",
+          "guide": {
+            "input": "已确认安全的只读请求、查询时间窗及容器资源基线。",
+            "action": "核对健康、服务实例、实际入口和客户端/JDBC Span；MCP 另验证 401、握手、工具与真实查询。",
+            "check": "业务正常、Trace 可查、非目标容器不变，资源波动在可接受范围。",
+            "exception": "缺少证据应标记未验证，不能以健康检查替代链路验收。"
+          }
+        },
+        {
+          "anchor": "missing",
+          "focus": [
+            "missing",
+            "diagnose"
+          ],
+          "title": "健康但没 Trace：先查采集通路",
+          "text": "把“无数据”作为证据缺口，而非立即当成业务故障。",
+          "caption": "时间窗 → Agent → 网络 → 插件 / 采样",
+          "guide": {
+            "input": "请求发生时间、Agent 状态、连接与错误摘要。",
+            "action": "沿最小通路只读定位，检查时区、服务名、Agent 加载、上报连接及 HTTP 插件。",
+            "check": "找到具体断点，或明确还缺哪条证据。",
+            "exception": "不盲目重启、放开全端口或堆插件；修复超出原范围时先收敛边界。"
+          }
+        },
+        {
+          "anchor": "regression",
+          "focus": [
+            "regression",
+            "rollback"
+          ],
+          "title": "业务或资源回归：定向恢复",
+          "text": "回退只针对本次变更，业务与 UI 分别处理。",
+          "caption": "停止扩大 → 按授权定向回退",
+          "guide": {
+            "input": "启动失败、错误增多、延迟或内存异常的证据及本次备份。",
+            "action": "按获准范围恢复目标服务 Compose/环境项并仅重建目标；UI 配置问题只恢复 UI。",
+            "check": "原业务行为恢复，数据仍保留，影响对象清楚。",
+            "exception": "不做 down -v、prune 或整栈重启；存储升级不能直接用旧镜像降级。"
+          }
+        },
+        {
+          "anchor": "handover",
+          "title": "交接要留下可复核的结果",
+          "text": "成功、未决与恢复结果都需要记录，供下次部署复用。",
+          "caption": "版本 / 备份 / 差异 / 证据 / 限制",
+          "guide": {
+            "input": "来源版本、文件哈希、更新服务、查询窗口与验证结果。",
+            "action": "记录 passed / failed / not executed；真实节点地址、凭据路径放受限记录。",
+            "check": "下一位维护者能定位来源、知道改了什么和如何恢复。",
+            "exception": "缺少等负载对照时，不把容器总占用差异称为 Agent 的精确增量。"
+          }
+        }
+      ]
+    }
+  ]
+}

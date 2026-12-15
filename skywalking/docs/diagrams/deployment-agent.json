@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "业务接入：网络与插件两道关",
+    "locale": "zh-CN",
+    "output": "skywalking/docs/diagrams/deployment-agent.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "network",
+      "type": "security",
+      "label": "确认上报网络",
+      "sublabel": "同机与跨机分开判断",
+      "explanation": "先确认业务 JVM 所在节点与 OAP 的关系；服务名、产品归属和容器运行环境需分别确认。",
+      "pos": [
+        40,
+        40
+      ]
+    },
+    {
+      "id": "same",
+      "type": "backend",
+      "label": "同机 Docker",
+      "sublabel": "业务网络可达",
+      "explanation": "复用真实存在的业务网络，经 skw-oap:11800 上报；不扩大服务端口。",
+      "pos": [
+        350,
+        40
+      ]
+    },
+    {
+      "id": "remote",
+      "type": "security",
+      "label": "跨主机接入",
+      "sublabel": "先设计受限入口",
+      "explanation": "Docker bridge 别名不能跨节点；先设计并获准上报入口、连通性与访问限制，再继续接入。",
+      "pos": [
+        350,
+        240
+      ]
+    },
+    {
+      "id": "plugin",
+      "type": "backend",
+      "label": "校验 Agent 与插件",
+      "sublabel": "按实际 JDK / 框架选择",
+      "explanation": "基础 Agent、MVC 6、Gateway 3.x 使用适用副本；不把可选插件堆入共享目录。",
+      "pos": [
+        700,
+        40
+      ]
+    },
+    {
+      "id": "merge",
+      "type": "backend",
+      "label": "合并原业务 Compose",
+      "sublabel": "保留原配置与制品",
+      "explanation": "追加 javaagent、服务名、上报地址和两类挂载，保留镜像/JVM参数/网络/端口。业务 .env 单独提供 SKW_ROOT。",
+      "pos": [
+        700,
+        240
+      ]
+    },
+    {
+      "id": "recreate",
+      "type": "backend",
+      "label": "逐服务接入",
+      "sublabel": "每次只重建目标服务",
+      "explanation": "先备份并核对解析差异，获准短暂中断后 up -d --no-deps；一个服务验收后再扩大。",
+      "pos": [
+        1000,
+        240
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "link0",
+      "from": "network",
+      "to": "same",
+      "label": "同机"
+    },
+    {
+      "id": "link1",
+      "from": "network",
+      "to": "remote",
+      "label": "跨机"
+    },
+    {
+      "id": "link2",
+      "from": "same",
+      "to": "plugin",
+      "label": "网络就绪"
+    },
+    {
+      "id": "link3",
+      "from": "remote",
+      "to": "plugin",
+      "label": "入口获准且可达"
+    },
+    {
+      "id": "link4",
+      "from": "plugin",
+      "to": "merge",
+      "label": "插件匹配"
+    },
+    {
+      "id": "link5",
+      "from": "merge",
+      "to": "recreate",
+      "label": "差异审核通过"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "读图方式",
+      "items": [
+        "连线表示条件成立后的下一动作，不是所有分支都要执行。",
+        "图中说明来自部署教程，不连接服务器，也不代表当前运行状态。"
+      ]
+    }
+  ]
+}

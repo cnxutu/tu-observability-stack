@@ -15,11 +15,15 @@ templates:
 
 auth:
   backend: local
+  tokensFile: /run/horizon-secrets/api-tokens.json
   local:
     users:
       - username: admin
         passwordHash: '${HORIZON_ADMIN_HASH}'
         roles: [admin]
+      - username: mcp-viewer
+        passwordHash: '${HORIZON_MCP_VIEWER_HASH}'
+        roles: [viewer]
 
 rbac:
   enabled: true
@@ -33,4 +37,4 @@ sourceMaps:
 ai:
   enabled: false
 mcp:
-  enabled: false
+  enabled: true

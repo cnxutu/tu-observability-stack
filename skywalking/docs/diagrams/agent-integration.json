@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SkyWalking 同机 Docker 接入关系",
+    "locale": "zh-CN",
+    "output": "skywalking/docs/diagrams/agent-integration.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "运维浏览器",
+      "sublabel": "按 UI 绑定地址访问",
+      "explanation": "浏览器访问 Horizon 的宿主机发布端口；默认 loopback，经 SSH 隧道访问，获准后可绑定内网 IP。"
+    },
+    {
+      "id": "local-ai",
+      "type": "external",
+      "label": "本地 AI",
+      "sublabel": "MCP + 只读令牌",
+      "explanation": "客户端访问 Horizon POST /api/mcp；使用专用 viewer token，模型运行在客户端侧。需要客户端能访问入口，内置 AI 保持关闭。"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Horizon UI",
+      "sublabel": "登录、展示与 MCP",
+      "explanation": "仅 UI 发布宿主机端口，默认 127.0.0.1:18081 → 8081。连接 storage 网络，通过 OAP API 查询；不是直接访问数据库。"
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "业务 JVM + Agent",
+      "sublabel": "原业务 Compose 管理",
+      "explanation": "Agent 加载在各业务 JVM 内，不是独立业务容器。只读挂载 Agent、单独输出轮转日志；先核实框架与插件适配。同机通过已存在的业务网络访问 skw-oap:11800。"
+    },
+    {
+      "id": "oap",
+      "type": "backend",
+      "label": "SkyWalking OAP",
+      "sublabel": "接收、分析与查询",
+      "explanation": "同时连接 business 与 storage 网络。11800 接收 Agent，12800 提供查询，17128 用于管理。默认不发布到宿主机，不能把 Docker 内网可达当成远端 Agent 已可达。"
+    },
+    {
+      "id": "banyandb",
+      "type": "database",
+      "label": "BanyanDB",
+      "sublabel": "指标与 Trace · 一天 TTL",
+      "explanation": "只连接 storage 网络，OAP 使用 banyandb:17912；存储目录持久化到 data/banyandb。时间型分组当前为一天保留，后台清理不是精确到秒删除；系统 property 保持其管理语义。"
+    }
+  ],
+  "connections": [
+    {
+      "id": "browser-ui",
+      "from": "browser",
+      "to": "ui",
+      "label": "登录 / 页面"
+    },
+    {
+      "id": "ai-ui",
+      "from": "local-ai",
+      "to": "ui",
+      "label": "MCP 查询"
+    },
+    {
+      "id": "ui-oap",
+      "from": "ui",
+      "to": "oap",
+      "label": "查询 API"
+    },
+    {
+      "id": "agent-oap",
+      "from": "agent",
+      "to": "oap",
+      "label": "gRPC 11800",
+      "variant": "emphasis"
+    },
+    {
+      "id": "oap-db",
+      "from": "oap",
+      "to": "banyandb",
+      "label": "存储 / 查询"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "两个目录，各自维护",
+      "items": [
+        "观测栈目录：compose.yaml、.env、config、data、secrets。",
+        "业务部署目录：原 docker-compose.yaml、独立 .env 与 Agent 接入项。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "适用范围",
+      "items": [
+        "本图描述当前同机 Docker 模板，不表示跨主机通路已打通。",
+        "业务日志仍由现有日志方案处理，未接入 SkyWalking 日志采集。"
+      ]
+    }
+  ]
+}

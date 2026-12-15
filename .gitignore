@@ -11,6 +11,8 @@ Thumbs.db
 !.env.example
 *.local.*
 .ui-admin-password
+.mcp-viewer-token
+**/secrets/
 **/*-backups/
 **/data/
 **/logs/

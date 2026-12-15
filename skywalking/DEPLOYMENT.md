@@ -2,7 +2,9 @@
 
 供 AI 和维护人员在新机器首次部署、恢复上下文或更新现有部署时使用。先读本仓库 AGENTS.md 和本文件，再按命中的分支读取参考页。配置字段与固定版本以 [compose.yaml](compose.yaml)、[.env.example](.env.example) 为准；[README](README.md) 解释设计与 Agent 接入。本文件不自动授予 SSH、部署、内网开放或业务重建权限；已有明确授权在相同边界内持续有效。
 
-当前固定版本已完成开发环境三组件启动、UI 登录和 OAP 查询验证；巡检、IoT 和网关 Agent 已接入，验证到巡检/IoT、网关/IoT 两段跨服务 trace，单条三节点完整链路仍需取证。见 [验证记录](../docs/verification.md)。新机器仍需逐项验证，不沿用历史容器状态。
+当前固定版本已完成开发环境三组件启动、UI 登录和 OAP 查询验证，七个业务服务接入并验证到多段跨服务 trace；实际覆盖及已知问题见 [验证记录](../docs/verification.md)。新机器仍需逐项验证，不沿用历史容器状态。Java 21 / Spring MVC 6 与 Spring Cloud Gateway 服务需分别按 [插件适配说明](README.md#启动观测栈与业务接入) 使用独立 Agent 副本。
+
+首次阅读可先打开 [接入图与部署步骤导读](docs/deployment-walkthrough.md)，或直接打开 [Archify 分步讲解](docs/diagrams/deployment-story.html)，按“上一步 / 下一步”查看每一步的动作、完成条件和失败处理。图示是教程，不执行部署操作；命令、授权和验收条件仍以本手册为准。
 
 ## 1. 确认本次输入
 
@@ -67,6 +69,8 @@ docker ps -a --filter label=com.docker.compose.project=skw --format '{{.Names}} 
 - compose.yaml
 - .env.example
 - config/horizon.yaml
+- config/layers/general.i18n.zh-CN.json（GENERAL 层中文显示名称）
+- scripts/init-mcp.py（首次生成 MCP 专用凭据，须授权执行）
 - README.md、DEPLOYMENT.md，以及按需使用的 examples/、docs/
 
 可用 SCP 逐项复制，或从本机导出审核过的 Git 版本后传输。对待发布文件计算本地/远端 SHA256，核对一致。发布实际 Git commit；若含已审核未提交修改，明确记录文件哈希，不将其标成纯 commit 部署。
@@ -98,7 +102,7 @@ docker pull ghcr.io/apache/skywalking-horizon-ui:1.1.0
 - UI_PORT 无冲突；保留固定版本和已经确认的资源/TTL 设置。
 - HORIZON_ADMIN_HASH 使用单引号包住的 Argon2id 哈希，保留美元符号；.env 是 Compose 输入，不用 shell source 执行。
 
-账号有两种路径：维护人员输入既定密码时按 [账号准备](README.md#ui-账号准备) 生成哈希；AI 自动部署时可在目标机用下列 Python 3 代码生成随机密码并直接写本地文件，避免将密码/哈希输出到会话。代码仅适用于首次空账号初始化，重复运行会拒绝覆盖：
+管理员账号有两种路径：维护人员输入既定密码时按 [账号准备](README.md#ui-账号准备) 生成哈希；AI 自动部署时可在目标机用下列 Python 3 代码生成随机密码并直接写本地文件，避免将密码/哈希输出到会话。代码仅适用于首次空账号初始化，重复运行会拒绝覆盖：
 
 ~~~python
 import json, os, re, secrets, subprocess
@@ -129,6 +133,8 @@ print(json.dumps({'credentials_created': True, 'mode': '0600'}))
 ~~~
 
 AI 只向维护人员告知密码文件路径与安全读取方式。已有账号验证失败先调查变量插值和权限，不自动轮换密码。
+
+当前模板另启用只读 MCP：首次部署或已有环境首次开启时，按 [MCP 初始化与连接](docs/mcp.md) 执行 scripts/init-mcp.py，准备 HORIZON_MCP_VIEWER_HASH 与 secrets/api-tokens.json；完成后再执行下方 Compose 校验和启动。此操作修改 .env 并创建凭据，先备份且不能重复覆盖已有 token。后续更新保留 secrets/ 和 .mcp-viewer-token，不从工程覆盖。只更新 MCP 时仅重建 UI，不修改业务探针。
 
 使用已缓存 UI 镜像核对运行身份：
 

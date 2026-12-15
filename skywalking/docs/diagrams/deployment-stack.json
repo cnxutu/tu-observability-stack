@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "部署观测栈：镜像与凭据分开处理",
+    "locale": "zh-CN",
+    "output": "skywalking/docs/diagrams/deployment-stack.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "images",
+      "type": "cloud",
+      "label": "准备固定镜像",
+      "sublabel": "OAP / BanyanDB / UI",
+      "explanation": "固定版本、架构与来源，缓存已校验镜像可直接复用；不改用 latest。"
+    },
+    {
+      "id": "pull",
+      "type": "backend",
+      "label": "服务器直拉",
+      "sublabel": "网络与仓库可用",
+      "explanation": "逐个拉取并核对退出码；超时不能当作镜像已存在。"
+    },
+    {
+      "id": "offline",
+      "type": "backend",
+      "label": "离线传输",
+      "sublabel": "直拉失败时进入",
+      "explanation": "本机下载校验后传输、核对 SHA256 并 docker load；来源与 image ID 留存。"
+    },
+    {
+      "id": "verified",
+      "type": "security",
+      "label": "镜像已核实",
+      "sublabel": "检查 image ID 与架构",
+      "explanation": "两种获取方式在这里汇合；缺少制品或校验失败即停止。"
+    },
+    {
+      "id": "credentials",
+      "type": "security",
+      "label": "配置与凭据分支",
+      "sublabel": "首次生成 / 已有保留",
+      "explanation": "首次生成管理员与 MCP viewer 凭据；已有环境只按键修改，禁止覆盖 token。两个部署目录的 .env 独立。"
+    },
+    {
+      "id": "stack",
+      "type": "backend",
+      "label": "应用获准变更",
+      "sublabel": "先存储，再 OAP、UI",
+      "explanation": "首次依赖启动；已有部署只更新受影响组件，单改 UI/MCP 时仅重建 UI。"
+    },
+    {
+      "id": "gate",
+      "type": "frontend",
+      "label": "观测栈先验收",
+      "sublabel": "健康、登录与查询",
+      "explanation": "验证实际客户端可达、登录与 OAP 查询，未通过时不扩大到业务服务。"
+    }
+  ],
+  "connections": [
+    {
+      "id": "link0",
+      "from": "images",
+      "to": "pull",
+      "label": "优先直拉"
+    },
+    {
+      "id": "link1",
+      "from": "images",
+      "to": "offline",
+      "label": "无法直拉"
+    },
+    {
+      "id": "link2",
+      "from": "pull",
+      "to": "verified",
+      "label": "校验通过"
+    },
+    {
+      "id": "link3",
+      "from": "offline",
+      "to": "verified",
+      "label": "传输后校验"
+    },
+    {
+      "id": "link4",
+      "from": "verified",
+      "to": "credentials",
+      "label": "镜像就绪"
+    },
+    {
+      "id": "link5",
+      "from": "credentials",
+      "to": "stack",
+      "label": "静态校验通过"
+    },
+    {
+      "id": "link6",
+      "from": "stack",
+      "to": "gate",
+      "label": "逐项核验"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "读图方式",
+      "items": [
+        "连线表示条件成立后的下一动作，不是所有分支都要执行。",
+        "图中说明来自部署教程，不连接服务器，也不代表当前运行状态。"
+      ]
+    }
+  ]
+}

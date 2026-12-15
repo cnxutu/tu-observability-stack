@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "部署前：先判断走哪条路径",
+    "locale": "zh-CN",
+    "output": "skywalking/docs/diagrams/deployment-preparation.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "scope",
+      "type": "security",
+      "label": "确认目标与资源",
+      "sublabel": "目标、版本、容量与授权",
+      "explanation": "读取目标环境和部署范围；对 CPU、MemAvailable、Swap 活动、磁盘和容器健康建立基线。"
+    },
+    {
+      "id": "fresh",
+      "type": "backend",
+      "label": "首次部署",
+      "sublabel": "核实路径后准备目录",
+      "explanation": "只有确认目录归属、已有数据和配置来源后，才建立新部署目录。"
+    },
+    {
+      "id": "update",
+      "type": "backend",
+      "label": "已有部署更新",
+      "sublabel": "只定位受影响组件",
+      "explanation": "先读取现有配置、运行镜像和当前凭据；不能重新初始化或覆盖运行数据。"
+    },
+    {
+      "id": "backup",
+      "type": "database",
+      "label": "保存恢复基线",
+      "sublabel": "目录外备份、受限权限",
+      "explanation": "备份本次涉及配置、.env 和容器 ID/StartedAt/image；敏感备份不进入仓库。"
+    },
+    {
+      "id": "ready",
+      "type": "backend",
+      "label": "发布前检查通过",
+      "sublabel": "哈希一致、范围明确",
+      "explanation": "发布审核过的文件，保留 Agent、data、logs 和 secrets；本地静态检查通过。"
+    },
+    {
+      "id": "hold",
+      "type": "security",
+      "label": "暂缓并补条件",
+      "sublabel": "余量不足或事实不明",
+      "explanation": "先解决容量、版本、权限或路径问题；缓存和 Swap 不能替代真实内存余量。"
+    }
+  ],
+  "connections": [
+    {
+      "id": "link0",
+      "from": "scope",
+      "to": "fresh",
+      "label": "首次"
+    },
+    {
+      "id": "link1",
+      "from": "scope",
+      "to": "update",
+      "label": "已有"
+    },
+    {
+      "id": "link2",
+      "from": "scope",
+      "to": "hold",
+      "label": "不满足",
+      "variant": "security"
+    },
+    {
+      "id": "link3",
+      "from": "fresh",
+      "to": "backup",
+      "label": "已有文件先备份"
+    },
+    {
+      "id": "link4",
+      "from": "update",
+      "to": "backup",
+      "label": "必须备份"
+    },
+    {
+      "id": "link5",
+      "from": "backup",
+      "to": "ready",
+      "label": "审核通过"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "读图方式",
+      "items": [
+        "连线表示条件成立后的下一动作，不是所有分支都要执行。",
+        "图中说明来自部署教程，不连接服务器，也不代表当前运行状态。"
+      ]
+    }
+  ]
+}

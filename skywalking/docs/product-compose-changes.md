@@ -54,6 +54,23 @@
 
 对应可复用片段：[巡检服务](../examples/inspection-agent.patch.yaml)、[IoT 服务与网关](../examples/iot-agent.patch.yaml)。它们是合并说明，不能单独部署或整块替换原服务定义。
 
+### 后续扩展到视频、统一网关、系统和标签服务
+
+后续同一天新增的四服务接入仍只修改原 docker-compose.yaml：各追加同样 10 个环境项与两个挂载，不新增业务部署入口，也不删除业务文件。使用 [公共服务接入片段](../examples/shared-services-agent.patch.yaml)，独立日志目录按实际服务名设置。业务 .env 复用已有 SKW_ROOT，不再新建。
+
+| Compose 服务名 / 容器名 / SW_AGENT_NAME | Agent 目录 | Agent 日志目录 |
+| --- | --- | --- |
+| c-video-center | /home/data/skw/agent/skywalking-agent-9.8.0-spring6 | /home/data/skw/logs/agent/c-video-center |
+| c-system | /home/data/skw/agent/skywalking-agent-9.8.0 | /home/data/skw/logs/agent/c-system |
+| c-tag | /home/data/skw/agent/skywalking-agent-9.8.0 | /home/data/skw/logs/agent/c-tag |
+| c-gateway | /home/data/skw/agent/skywalking-agent-9.8.0-gateway | /home/data/skw/logs/agent/c-gateway |
+
+统一网关运行版本为 Spring Cloud Gateway 3.1.9，需要 Gateway 3.x 可选插件，所以在部署目录外的 Agent 区新增完整副本，并只对该副本启用插件。基础 Agent 不变，不影响其他已接入服务。视频服务的实际 JVM 是 Java 21，其他三个为 Java 8；都先使用各自原镜像完成隔离 JVM 加载测试，不能从仓库旧资料推断运行 JDK。
+
+视频服务进一步核实为 Spring Boot 3.4.4 / Spring MVC 6.2.5，基础 Agent 抽样只观察到定时任务；为适配 HTTP 新增 -spring6 副本，仅启用 MVC 6.x 插件，并只再次重建视频服务。该目录变化已同步到接入片段，不能将基础 Agent 的路径直接用于当前视频服务。
+
+该批变更前备份为 /home/data/product-compose-backups/shared-services-skywalking-20261215T145340，包含接入前 Compose、.env、容器和镜像基线；其中已经有巡检、IoT 和设备网关的接入配置。回滚时保留先前已批准接入，不把整个旧阶段配置无差别覆盖回去。
+
 ## 为什么有些改动在业务目录外
 
 | 位置 | 本次职责与变化 | 新增服务时是否通常要改 |
