@@ -1,0 +1,36 @@
+server:
+  host: 0.0.0.0
+  port: 8081
+  trustProxy: false
+
+oap:
+  queryUrl: http://oap:12800
+  adminUrl: http://oap:17128
+  traceql:
+    url: ''
+
+# 首期使用内置模板，避免 UI 启动时向 OAP 写入模板。
+templates:
+  mode: readonly
+
+auth:
+  backend: local
+  local:
+    users:
+      - username: admin
+        passwordHash: '${HORIZON_ADMIN_HASH}'
+        roles: [admin]
+
+rbac:
+  enabled: true
+session:
+  ttlMinutes: 60
+  cookieSecure: false # 仅用于 loopback + SSH 隧道；HTTPS 代理接入时需重新审核。
+debugLog:
+  enabled: false
+sourceMaps:
+  enabled: false
+ai:
+  enabled: false
+mcp:
+  enabled: false

@@ -1,0 +1,30 @@
+# tu-observability-stack
+
+可观测性部署工程，按能力独立维护版本、配置、部署和回滚。当前提供 [SkyWalking + BanyanDB](skywalking/README.md)，用于 Java 服务链路追踪。EFK、指标栈在实际接入时新增模块，不预建空目录。
+
+~~~text
+skywalking/          观测栈部署、配置和业务接入示例
+scripts/             本地与 CI 共用的静态配置验证
+docs/                本地交付计划与验证记录
+~~~
+
+仓库保存部署定义和维护说明；服务器部署目录保存本地环境参数、Agent 制品和运行数据。业务 Compose 中的 Agent 挂载和 JVM 参数由业务工程维护，本工程只提供接入示例。
+
+## 本地审核
+
+需要 Node.js 22+、Docker Compose v2.20+。静态校验不需要 Docker 引擎，不拉镜像、不启动容器、不连接服务器。
+
+~~~sh
+npm ci --ignore-scripts
+npm test
+git diff --check
+~~~
+
+GitHub Actions 使用相同校验，不自动部署。容器启动、资源消耗、存储持久化和业务 trace 必须在后续获准的 Runtime 验证中确认。当前交付状态见 [验证记录](docs/verification.md)。
+
+## 维护边界
+
+- 当前 SkyWalking 模块为单机开发/测试试点，不提供高可用或生产容量承诺。
+- 版本、端口、路径、网络和资源预算集中在模块环境模板中；真实 .env 不入 Git。
+- 本工程不迁移现有指标工程，不修改业务源码，不自动修改业务部署。
+- 发布前审核最终配置；部署、服务重建和远端状态变更需单独授权。

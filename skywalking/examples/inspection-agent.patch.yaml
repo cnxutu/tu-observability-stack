@@ -1,0 +1,28 @@
+# 审核后合并到业务 docker-compose.yaml；这是片段，不能单独部署。
+# environment/volumes 是追加合并，保留原镜像、JAVA_OPTS、端口、挂载和网络。
+services:
+  b-inspection-platform:
+    environment:
+      # 先检查原有 JAVA_TOOL_OPTIONS；若存在，应追加而非覆盖。
+      JAVA_TOOL_OPTIONS: '-javaagent:/opt/skywalking-agent/skywalking-agent.jar'
+      SW_AGENT_NAME: b-inspection-platform
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: skw-oap:11800
+      SW_LOGGING_DIR: /var/log/skywalking-agent
+      SW_LOGGING_MAX_FILE_SIZE: '20971520'
+      SW_LOGGING_MAX_HISTORY_FILES: '3'
+      SW_JDBC_TRACE_SQL_PARAMETERS: 'false'
+      SW_PLUGIN_TOMCAT_COLLECT_HTTP_PARAMS: 'false'
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: 'false'
+      SW_PLUGIN_HTTPCLIENT_COLLECT_HTTP_PARAMS: 'false'
+    volumes:
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment environment}/agent/skywalking-agent-9.8.0
+        target: /opt/skywalking-agent
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment environment}/logs/agent
+        target: /var/log/skywalking-agent
+        bind:
+          create_host_path: false

@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.local.*
+**/data/
+**/logs/
+**/agent/
+**/downloads/
+*.tgz
+*.tar.gz
+*.zip
+*.log
