@@ -25,7 +25,7 @@ rbac:
   enabled: true
 session:
   ttlMinutes: 60
-  cookieSecure: false # 仅用于 loopback + SSH 隧道；HTTPS 代理接入时需重新审核。
+  cookieSecure: false # 当前为 HTTP；HTTPS 代理接入时改为 true 并审核代理配置。
 debugLog:
   enabled: false
 sourceMaps:

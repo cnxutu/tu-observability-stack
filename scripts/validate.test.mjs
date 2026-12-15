@@ -98,12 +98,13 @@ test('缺少账号哈希或业务网络时拒绝渲染', () => {
   }
 });
 
-test('外部环境可调整路径、网络和端口；单引号保留哈希中的美元符号', () => {
+test('外部环境可指定 UI 内网绑定地址；省略地址时保持 loopback，哈希美元符号保留', () => {
   const envFile = join(fixtureDir, 'quoted.env');
   writeFileSync(envFile, "HORIZON_ADMIN_HASH='" + testHash + "'\n");
   // 去掉进程变量，让 Compose 实际从文件读取哈希。
   const model = rendered([composeFile], {
     HORIZON_ADMIN_HASH: undefined, BUSINESS_NETWORK: 'review-network', UI_PORT: '19081',
+    UI_BIND_IP: '192.0.2.10',
     SKW_ROOT: '/srv/review-observability',
   }, envFile);
   // Compose canonical 输出会将美元符号转义；插值输入另用 --environment 精确校验。
@@ -112,8 +113,11 @@ test('外部环境可调整路径、网络和端口；单引号保留哈希中�
   assert.equal(input.status, 0, input.stderr);
   assert.ok(input.stdout.split(/\r?\n/).includes('HORIZON_ADMIN_HASH=' + testHash));
   assert.equal(model.networks.business.name, 'review-network');
+  assert.equal(model.services.ui.ports[0].host_ip, '192.0.2.10');
   assert.equal(model.services.ui.ports[0].published, '19081');
   assert.ok(model.services.banyandb.volumes[0].source.replaceAll('\\', '/').endsWith('/srv/review-observability/data/banyandb'));
+  const fallback = rendered([composeFile], { UI_BIND_IP: undefined }, envFile);
+  assert.equal(fallback.services.ui.ports[0].host_ip, '127.0.0.1');
 });
 
 test('UI 使用外部哈希和本地模板，关闭首期未使用的附加能力', () => {

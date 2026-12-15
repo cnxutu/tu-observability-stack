@@ -2,7 +2,13 @@
 
 本模块部署 BanyanDB standalone、SkyWalking OAP、Horizon UI。首期让 b-inspection-platform 的 HTTP 请求、实际发生的 JDBC 和受支持客户端调用形成可查询 trace。只给该服务安装 Agent 时，不承诺下游内部 span、设备链路或所有异步任务贯通。
 
-当前交付为本地审核版本，尚未部署或完成真实流量验收。以下部署命令均供后续批准后执行。
+已完成开发环境观测栈部署，巡检服务、IoT 服务和网关均接入 Agent。已验证巡检与 IoT、网关与 IoT 两段跨服务 trace，以及 HTTP、MQ、JDBC、Feign、缓存 span；尚未证明同一 trace 覆盖三个业务服务，也未完成负载与数据恢复验证。新机器首次部署、恢复上下文和更新部署统一从 [部署操作手册](DEPLOYMENT.md) 开始；下文提供配置与接入参考，实际结果见 [验证记录](../docs/verification.md)。
+
+了解本次业务部署目录新增/修改/删除了哪些文件，或准备接入下一个 Docker Java 服务时，读 [业务 Compose 改动清单与新增服务指南](docs/product-compose-changes.md)。
+
+下次可直接向 AI 提供任务：
+
+> 按 skywalking/DEPLOYMENT.md 在目标机器部署观测栈。目标 SSH alias：填写；环境用途：填写；部署目录：填写；业务网络：填写；UI 访问方式：loopback 或指定内网 IP。先核对缺失输入和已有状态，沿已授权范围执行并按手册报告验证结果。业务 Agent 是否包含：明确填写。
 
 ## 版本与兼容性
 
@@ -41,14 +47,14 @@
 
 ## 配置、网络和预算
 
-复制 .env.example 为 .env，核对 SKW_ROOT、BUSINESS_NETWORK、UI_PORT 和账号哈希。模板中的网络名是巡检试点示例，迁移环境时必须改为该环境已存在的网络。独立部署观测栈前，业务网络须已存在。
+复制 .env.example 为 .env，核对 SKW_ROOT、BUSINESS_NETWORK、UI_BIND_IP、UI_PORT 和账号哈希。模板中的网络名是巡检试点示例，迁移环境时必须改为该环境已存在的网络。独立部署观测栈前，业务网络须已存在。
 
 - OAP 同时连接模块 storage 网络和外部业务网络，以 skw-oap:11800 接收 Agent。
 - BanyanDB、UI 只连接 storage 网络。该网络是普通 bridge，不是防火墙安全边界；业务网络内的可信容器能够访问 OAP。
-- 宿主机仅发布 127.0.0.1:18081。OAP 11800/12800/17128 和 BanyanDB 17912/17913 不发布。
+- UI 默认绑定 127.0.0.1:18081，支持通过本地 .env 的 UI_BIND_IP 指定服务器内网 IP。OAP 11800/12800/17128 和 BanyanDB 17912/17913 不发布。
 - 只允许在同一业务网络部署一个 skw-oap 别名；多套观测环境必须改为不同别名并同步 Agent 地址。
 - CPU 上限：BanyanDB 2、OAP 2、UI 1；内存上限分别为 4/3/1 GiB。OAP 堆为 2 GiB，UI Node 堆为 512 MiB。这是试点预算，不是容量保证。
-- Trace/普通记录保留 3 天，分钟指标 7 天，小时/日指标 15 天。TTL 不等于磁盘配额，低磁盘余量时仍需停止扩大采集并处理容量。
+- Trace、普通记录、各粒度指标及时间型元数据分组统一保留 1 天；小时/日指标和时间型元数据分段周期同为 1 天。未启用的数据分组也使用相同保留期，设置 TTL 不会启用日志采集；当前业务日志与 Agent 日志仍只写文件。系统 property 与删除任务分组没有时间型 TTL，保持其管理语义。BanyanDB 按后台生命周期清理过期分段，TTL 不等于精确到秒删除或磁盘配额。
 - Docker 日志每组件最多 3×20 MiB，Agent 也单独轮转。首期沿用 Agent 默认采样（未启用限量），只在已确认低流量窗口接入；扩大采集前按实际 trace 数、存储增长和业务延迟决定采样。
 
 ## UI 账号准备
@@ -66,7 +72,21 @@ printf '%s' "$skw_ui_password" | docker run --rm -i \
 unset skw_ui_password
 ~~~
 
-将生成结果保存到本地 .env 的 HORIZON_ADMIN_HASH，值用单引号包住以保留美元符号。不要将哈希或含哈希的 compose config 输出提交、贴到日志或会话。使用 config --quiet 校验。UI 源码关闭 AI、MCP、source-map 上传和 wire debug log，使用内置 readonly 模板；这不等于禁用所有 admin 功能。初期 UI 只通过 SSH 隧道访问。
+将生成结果保存到本地 .env 的 HORIZON_ADMIN_HASH，值用单引号包住以保留美元符号。不要将哈希或含哈希的 compose config 输出提交、贴到日志或会话。使用 config --quiet 校验。UI 源码关闭 AI、MCP、source-map 上传和 wire debug log，使用内置 readonly 模板；这不等于禁用所有 admin 功能。默认通过 SSH 隧道访问，也可按下方方式授权内网直连。
+
+## UI 访问方式
+
+默认 UI_BIND_IP=127.0.0.1，使用 SSH 隧道后访问本机端口。若明确允许内网客户端访问，在目标环境 .env 中将 UI_BIND_IP 改为服务器实际内网 IP，保留 UI_PORT=18081，然后仅应用 UI：
+
+~~~bash
+cd /home/data/skw
+docker compose --env-file .env -f compose.yaml config --quiet
+docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wait --wait-timeout 90 ui
+~~~
+
+内网客户端访问 http://<服务器内网IP>:18081，仍需登录。只绑定指定内网 IP，不使用 0.0.0.0 扩大到全部网卡。内网访问需该端口的路由和防火墙允许，本模块不自动修改防火墙。当前使用 HTTP，登录及会话依赖可信网络；如需经过非可信网络，应先配置 HTTPS 入口。
+
+回退时把 UI_BIND_IP 恢复为 127.0.0.1，再执行相同的仅 UI 更新命令。切换到内网 IP 后，原先指向远端 127.0.0.1 的隧道不再适用；如仍使用隧道，其目标应改为实际绑定 IP。UI 重建会清除内存中的登录会话，需要重新登录，OAP/BanyanDB 和业务服务不需要重建。
 
 ## 部署前检查与准备
 
@@ -128,6 +148,8 @@ BanyanDB 健康后启动 OAP，查询端口就绪后启动 UI。健康探针只�
 
 审核 [巡检服务接入片段](examples/inspection-agent.patch.yaml)，合并到业务 docker-compose.yaml 的 b-inspection-platform：
 
+接入 IoT 服务与网关时，使用 [IoT 接入片段](examples/iot-agent.patch.yaml)。两个服务分别使用自己的 SW_AGENT_NAME 和日志子目录；按 c-iot → 健康与上报验收 → c-iot-gateway 的顺序逐个重建。网关重建可能中断设备会话，重连、在线状态和消息恢复需单独检查。保留原协议端口、挂载制品和已有健康检查。
+
 - environment 和 volumes 按键及挂载目标追加，不能整块覆盖。若 JAVA_TOOL_OPTIONS 已存在，应合并并检查重复 javaagent。
 - 保留业务原镜像、JAVA_OPTS、网络、端口、凭据引用与挂载。
 - 在业务部署的本地 .env 添加 SKW_ROOT=/home/data/skw；观测栈的 .env 不会自动被业务 Compose 加载。
@@ -146,7 +168,7 @@ docker compose -f docker-compose.yaml up -d --no-deps b-inspection-platform
 验收应记录执行时间、版本和脱敏结论，不留业务 payload：
 
 1. 检查 OAP/BanyanDB/UI 状态与有限时间日志，无版本不兼容、目录权限或持续连接错误。
-2. 通过 SSH 隧道访问 UI：本机执行 ssh -N -L 18081:127.0.0.1:18081 <已配置别名>，浏览 http://127.0.0.1:18081。登录后确认服务及实例可见。
+2. 按 UI_BIND_IP 验证访问：默认绑定时，本机执行 ssh -N -L 18081:127.0.0.1:18081 <已配置别名> 后浏览 http://127.0.0.1:18081；授权内网绑定时直接浏览 http://<服务器内网IP>:18081。登录后确认服务及实例可见。
 3. 执行一个已确认安全的只读业务接口，查询对应时间窗；能看到入口和该请求实际触发的 JDBC/客户端 span。
 4. 比较接入前后接口行为、健康检查、CPU/内存、Swap 和错误率。现有 MDC traceId 与 SkyWalking ID 不保证相同，首期从 UI 查询；日志跳转另行设计。
 5. 在获准的验证窗口重建观测容器，确认保留期内数据仍可查询。不要使用删除数据的方式验证持久化。

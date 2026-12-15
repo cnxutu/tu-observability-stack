@@ -2,6 +2,8 @@
 
 可观测性部署工程，按能力独立维护版本、配置、部署和回滚。当前提供 [SkyWalking + BanyanDB](skywalking/README.md)，用于 Java 服务链路追踪。EFK、指标栈在实际接入时新增模块，不预建空目录。
 
+新机器部署或让 AI 接续部署时，从 [SkyWalking 部署手册](skywalking/DEPLOYMENT.md) 开始；该入口包含逐步完成条件与离线镜像分支。
+
 ~~~text
 skywalking/          观测栈部署、配置和业务接入示例
 scripts/             本地与 CI 共用的静态配置验证

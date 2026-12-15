@@ -1,0 +1,55 @@
+# 分别合并到业务 Compose；先接入 c-iot 并验收，再重建 c-iot-gateway。
+# 保留既有环境参数、镜像、端口、网络和挂载，日志按服务分目录。
+services:
+  c-iot:
+    environment:
+      JAVA_TOOL_OPTIONS: -javaagent:/opt/skywalking-agent/skywalking-agent.jar
+      SW_AGENT_NAME: c-iot
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: skw-oap:11800
+      SW_LOGGING_DIR: /var/log/skywalking-agent
+      SW_LOGGING_MAX_FILE_SIZE: "20971520"
+      SW_LOGGING_MAX_HISTORY_FILES: "3"
+      SW_JDBC_TRACE_SQL_PARAMETERS: "false"
+      SW_PLUGIN_TOMCAT_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_HTTPCLIENT_COLLECT_HTTP_PARAMS: "false"
+    volumes:
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/agent/skywalking-agent-9.8.0
+        target: /opt/skywalking-agent
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/logs/agent/c-iot
+        target: /var/log/skywalking-agent
+        bind:
+          create_host_path: false
+  c-iot-gateway:
+    environment:
+      JAVA_TOOL_OPTIONS: -javaagent:/opt/skywalking-agent/skywalking-agent.jar
+      SW_AGENT_NAME: c-iot-gateway
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: skw-oap:11800
+      SW_LOGGING_DIR: /var/log/skywalking-agent
+      SW_LOGGING_MAX_FILE_SIZE: "20971520"
+      SW_LOGGING_MAX_HISTORY_FILES: "3"
+      SW_JDBC_TRACE_SQL_PARAMETERS: "false"
+      SW_PLUGIN_TOMCAT_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_SPRINGMVC_COLLECT_HTTP_PARAMS: "false"
+      SW_PLUGIN_HTTPCLIENT_COLLECT_HTTP_PARAMS: "false"
+    volumes:
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/agent/skywalking-agent-9.8.0
+        target: /opt/skywalking-agent
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SKW_ROOT:?set SKW_ROOT in the business deployment
+          environment}/logs/agent/c-iot-gateway
+        target: /var/log/skywalking-agent
+        bind:
+          create_host_path: false

@@ -1,12 +1,22 @@
 node_modules/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 本机环境、部署凭据和运行数据
 .env
 .env.*
 !.env.example
 *.local.*
+.ui-admin-password
+**/*-backups/
 **/data/
 **/logs/
 **/agent/
 **/downloads/
+*.tar
 *.tgz
 *.tar.gz
 *.zip
