@@ -230,3 +230,59 @@ JSDOM 交互检查通过：16 段前后翻页、首尾限制、四阶段直接�
 验证：原多阶段 DOM smoke 通过；新增 DOM 检查覆盖 16 段正向/反向高亮、边箭头引用、镜头配置不变、开场结束复位与直接选段，脚本错误为 0。抽取静态 SVG 并应用对应颜色语义后栅格化实际查看，确认绿色节点、相关路径与淡化层次；不将静态预览称为真实浏览器截图。脚本语法、Story schema/节点引用与 git diff --check 通过。此前真实浏览器启动限制仍适用，未验证真实浏览器 CSS 动画和视频导出。
 
 本轮只修改增强脚本、Story 编排/生成 HTML、教程与验证记录；无服务器操作、运行配置变更、commit 或 push。
+
+## MySQL 只读 MCP 开发环境部署验收（2026-12-17）
+
+用户授权在 P0-3 新增 `mysql-mcp/`（DBHub 2.2.0 HTTP MCP），部署到开发环境 `/home/data/mcp-hub/mysql-mcp`（`/home/data/mcp-hub` 作为 MCP 部署根，后续 redis、mq 等模块同级独立）。本轮只新增本模块容器和专用只读 MySQL 账号，未修改或重启 MySQL、业务服务与已有观测容器；实际主机、连接、路径与凭据只保存在本地/目标环境，以下为脱敏结论。
+
+| 验证项 | 实际结果 |
+| --- | --- |
+| 静态校验 | `npm test` 14 项通过（新增 5 项 `mysql-mcp` 校验）；`git diff --check` 通过 |
+| 镜像 | 目标网络直拉 Docker Hub/镜像站超时；改由本机代理下载 amd64 manifest `sha256:5efe6c2b...` 全部 layer，逐层校验 config `rootfs.diff_ids` 与 config digest，构建 docker-archive 后导入；image ID `sha256:49c1af2b...`、`linux/amd64`（离线导入无 RepoDigests） |
+| 文件一致性 | 本地与远端 `compose.yaml`、`config/dbhub.toml`、README、DEPLOYMENT、docs/mcp 的 SHA256 一致；服务器 `.env` 权限 0600；`compose config --quiet` 通过 |
+| 启动与端口 | `mysql-mcp-dbhub-1` running/healthy、重启次数 0；仅发布 `127.0.0.1:18084 -> 8080`（原默认 18083 被现有 EMQX 占用，改用 18084 并同步模板/测试/文档）；空载内存约 65.7 MiB |
+| 隔离 | 部署前后 MySQL、7 个业务服务、3 个观测容器 ID/StartedAt 基线 diff 为空；MySQL 端口、配置、数据未变 |
+| 只读账号 | 新建 `mcp_ro@172.12.5.%`；`SHOW GRANTS` 仅 7 个业务库 `SELECT, SHOW VIEW`，无全局/`FILE`/`PROCESS`/`SUPER`；直接 `CREATE/INSERT` 被 MySQL 拒绝（1142），无探针表产生；系统库不作 source |
+| 鉴权与协议 | `/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 为 401；正确令牌 `initialize` 200（协议 2025-03-26，DBHub MCP Server 2.2.0），`tools/list` 返回 14 个工具（7 对 `execute_sql_<id>`/`search_objects_<id>`） |
+| 查询与护栏 | `search_objects_b_inspection_platform` 成功（limit=3 截断）；`SELECT 1` 成功；经 `execute_sql` 提交 INSERT 返回 `READONLY_VIOLATION`；1000 行构造结果被 `max_rows=500` 截断（`truncated=true`）；`SELECT SLEEP(32)` 约 30.08 秒返回 `SLEEP=1`（query_timeout/max_execution_time 生效）；`NOW()` 按 `+08:00` 解释为正确 UTC 瞬间 |
+| 本机接入 | Windows 经 SSH 隧道访问本地 `/healthz` 200、匿名/错误令牌 401、正确令牌 `initialize`/`tools/list` 200 且返回 14 个工具；令牌只保存在服务器 `.env` 与本机受限文件，未输出到会话；未修改全局 Codex 配置 |
+| 文档与边界 | 模块文档与本地仓库一致；目标机 `/home/data/mcp-hub/README.md` 留有本地 MCP Hub 清单；未提交或推送。未验证真实 Codex 客户端连接、HTTPS/内网直连、持续负载与重连恢复；只读不等于字段脱敏，7 个业务库（含 `nacos`）按用户要求开放，`mysql` 等系统库未开放 |
+
+## MCP Hub 重构本地验证（2026-12-17）
+
+按用户要求把 P0-3 的 MCP 部署从单服务 `mysql-mcp/` 改为统一 `mcp-hub/` 模块：一份 `compose.yaml`（Compose project `mcp-hub`，服务 `mysql`）、一份按服务前缀命名并逐项注释的 `.env.example`，仅需挂载配置的服务保留子目录（`mysql/config/dbhub.toml`）；文档整理为部署（`docs/deployment.md`）、接入（`docs/access.md` + `docs/access/codex.md`、`docs/access/magpie.md`）、总览与维护清单（`README.md`）三类。同步更新根 `AGENTS.md`、`README.md`、`package.json` 与 `scripts/mcp-hub.test.mjs`，删除旧 `mysql-mcp/` 与 `scripts/mysql-mcp.test.mjs`；上方 MySQL 只读 MCP 部署验收记录保留为改造前证据。
+
+| 验证项 | 实际结果与边界 |
+| --- | --- |
+| 静态校验 | passed：`npm test` 15 项通过；新增 `mcp-hub` 校验 6 项，覆盖统一 project 与单服务 loopback 发布、变量前缀与逐项注释、缺必填变量拒绝渲染、绑定地址/端口/内存覆盖、TOML 7 库×2 只读工具、子目录收敛及 README 登记表与文档入口 |
+| 文档链接 | passed：根 `README.md`/`AGENTS.md` 与本模块 5 个 Markdown 共检查 31 处相对链接，目标文件均存在；未做浏览器渲染验证 |
+| 文档与配置一致性 | passed：`.env.example` 全部变量均在部署手册逐项说明（测试断言）；部署手册另有 compose 与 dbhub.toml 逐项说明表 |
+| Magpie 接入事实 | 部分：本机实测 `magpie 0.1.6497` 的 `magpie library mcp --help` 含 `add/set/show/off/on/rm`、`router on|off`、`--local`、`header=K=V`、`timeout`、`call-timeout` 参数；`${MYSQL_MCP_TOKEN}` 变量展开位置、Library 同步行为与 Magpie 在 Docker 容器内访问宿主隧道的场景未实测，文档已标注为接入时确认 |
+| 空白与差异检查 | passed：`git diff --check` 与新增文件 no-index 空白检查通过 |
+
+未执行：未连接目标机、未停止旧 `mysql-mcp` project、未部署或重建容器、未迁移目标机 `/home/data/mcp-hub/` 与 `.env`（这些属于需另行批准的部署动作，迁移步骤见 `mcp-hub/docs/deployment.md` 第 5.6 节）；旧容器 `mysql-mcp-dbhub-1` 与旧目录属改造前部署状态，迁移完成后才会变为 `mcp-hub-mysql-1`。未提交或推送。
+
+结论：本地编排、文档与静态校验完成；目标机迁移与运行态验收尚未执行，不能表述为已迁移或已上线。
+
+## MCP Hub 开发环境迁移验收（2026-12-17）
+
+用户授权把开发环境 MCP 部署从旧独立模块 `mysql-mcp` 迁移到统一 `mcp-hub`。实际主机、路径与凭据只保存在本地/目标环境，以下为脱敏结论。迁移前将旧 `/home/data/mcp-hub/mysql-mcp/`（含旧 `.env`）与旧部署根 `README.md` 备份到 `/home/data/mcp-hub-backups/mysql-mcp-20261217-1155`（目录 0700、旧 `.env` 0600）；未改 MySQL 账号/配置/数据，未改业务与观测容器。
+
+| 验证项 | 实际结果与边界 |
+| --- | --- |
+| 迁移前基线 | 旧目录 `/home/data/mcp-hub/mysql-mcp`、旧 project `mysql-mcp`、容器 `mysql-mcp-dbhub-1`（healthy，仅 `127.0.0.1:18084`），已记录全容器列表与 18084 监听；旧目录 `docker compose down` 后旧容器已移除、18084 释放 |
+| 文件同步与一致性 | 本地与远端 `compose.yaml`、`.env.example`、`README.md`、`mysql/config/dbhub.toml`、`docs/deployment.md`、`docs/access.md`、`docs/access/codex.md`、`docs/access/magpie.md` SHA256 全部一致；远端 `.env` 0600 且 10 个键均非空；`/home/data/mcp-hub/README.local.md` 记录本机部署与备份（644，不含凭据） |
+| 环境变量迁移 | 旧变量按部署手册映射改名到 `MYSQL_MCP_*`，`COMPOSE_PROJECT_NAME` 改为 `mcp-hub`；仅输出布尔校验：`MYSQL_MCP_AUTH_TOKEN` 与旧 `DBHUB_AUTH_TOKEN` 同值、`MYSQL_MCP_DB_PASSWORD` 与旧 `MCP_DB_PASSWORD` 同值，未输出任何值 |
+| 配置与启动 | `docker compose config --quiet` 通过；`up -d --no-deps --pull never --wait --wait-timeout 90 mysql` 后 `mcp-hub-mysql-1` running/healthy、重启次数 0；image ID `sha256:49c1af2b...` 与迁移前一致；标签 project=`mcp-hub`、service=`mysql`；只发布 `127.0.0.1:18084->8080`；只接入 `inspection-platform-product_star-network`（172.12.5.22） |
+| 隔离/基线 | 旧容器 `mysql-mcp-dbhub-1` 已不存在；除 `mcp-hub-mysql-1` 外全部容器 StartedAt 早于迁移开始时间（11:55），ID 与迁移前全容器列表一致；MySQL 容器 `mysql`、业务容器与观测容器均未重建/未重启；未创建或删除 MySQL 账号与数据 |
+| 鉴权与协议 | `/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 为 401；正确令牌 `initialize` 200（协议 2025-03-26，DBHub MCP Server 2.2.0）；`tools/list` 返回 14 个工具（7 对 `execute_sql_<id>`/`search_objects_<id>`） |
+| 查询与只读 | `execute_sql_b_inspection_platform` 执行 `SELECT 1 AS ok` 返回 success、1 行；提交 `INSERT` 返回 `READONLY_VIOLATION`（Read-only mode is enabled），未产生表或数据变更 |
+| 未执行/边界 | 未修改本机 Codex/Magpie 客户端配置与隧道（URL 与令牌沿用原值，客户端零改动；本次未做客户端会话验证）；未测试 HTTPS 或内网直连；未提交或推送 |
+
+结论：开发环境已完成从 `mysql-mcp` 到 `mcp-hub` 的迁移，`mcp-hub-mysql-1` running/healthy，鉴权、工具数量与只读边界复验通过，其它容器未重启。旧备份 `/home/data/mcp-hub-backups/mysql-mcp-20261217-1155` 保留待确认后清理。
+
+## MCP Hub 部署目录收敛（2026-12-17）
+
+用户明确目标机部署目录只保留运行所需文件、不放文档：删除 `/home/data/mcp-hub/` 下的 `README.local.md` 与 `docs/`（`README.md` 此前已不在部署目录）。远端现存文件仅 `compose.yaml`、`.env`（0600）、`.env.example`、`mysql/config/dbhub.toml`；`mcp-hub-mysql-1` 仍为 running/healthy，未受删除影响。
+
+同步更新 `mcp-hub/README.md` 与 `mcp-hub/docs/deployment.md`（§2 文件对照、首次部署/迁移同步范围、日常更新一致性、验收清单）：目标机只同步 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`，README、README.local.md、`docs/` 与仓库根 `scripts/` 均不部署，文档只在仓库维护。验证：`npm test` 15 项通过；本地文档相对链接检查 31 处目标存在；`git diff --check` 通过（本轮只删远端文档与改本地文档，未重启容器、未提交或推送）。

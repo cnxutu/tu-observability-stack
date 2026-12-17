@@ -1,15 +1,16 @@
 # tu-observability-stack
 
-可观测性部署工程，按能力独立维护版本、配置、部署和回滚。当前提供 [SkyWalking + BanyanDB](skywalking/README.md)，用于 Java 服务链路追踪。EFK、指标栈在实际接入时新增模块，不预建空目录。
+可观测性部署工程，按能力独立维护版本、配置、部署和回滚。当前提供 [SkyWalking + BanyanDB](skywalking/README.md) 与 [MCP Hub（本地 AI 只读 MCP 统一编排，当前含 MySQL）](mcp-hub/README.md)；EFK、指标栈在实际接入时新增模块，不预建空目录。
 
-新机器部署或让 AI 接续部署时，从 [SkyWalking 部署手册](skywalking/DEPLOYMENT.md) 开始；该入口包含逐步完成条件与离线镜像分支。
+新机器部署或让 AI 接续部署时，SkyWalking 从 [SkyWalking 部署手册](skywalking/DEPLOYMENT.md) 开始，MCP Hub 从 [MCP Hub 部署手册](mcp-hub/docs/deployment.md) 开始；两个入口均包含逐步完成条件，SkyWalking 另有离线镜像分支。MCP Hub 在开发环境部署到 `/home/data/mcp-hub/`，用一个 Compose project 统一管理 `mysql` 及后续 redis、mq 等只读 MCP 服务。
 
 先了解组件关系和操作顺序，可阅读 [SkyWalking 接入图与分步讲解](skywalking/docs/deployment-walkthrough.md)。
 
-本地 AI 查询服务、指标和链路，见 [Horizon MCP 初始化与连接](skywalking/docs/mcp.md)。
+本地 AI 查询服务、指标和链路，见 [Horizon MCP 初始化与连接](skywalking/docs/mcp.md)；通过 MCP Hub 只读查询 MySQL 等中间件，从 [MCP Hub 接入公共入口](mcp-hub/docs/access.md) 开始（[Codex 接入](mcp-hub/docs/access/codex.md)、[Magpie 接入](mcp-hub/docs/access/magpie.md)）。
 
 ~~~text
 skywalking/          观测栈部署、配置和业务接入示例
+mcp-hub/             本地 AI 只读 MCP 统一编排、部署与客户端接入文档
 scripts/             本地与 CI 共用的静态配置验证
 docs/                本地交付计划与验证记录
 ~~~

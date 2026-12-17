@@ -1,0 +1,209 @@
+# DBHub 只读数据源配置（只读挂载到容器 /app/dbhub.toml，由 compose.yaml 的 command 显式加载）。
+# 口令与连接目标不写在本文件：${MCP_DB_HOST} 等从容器环境变量插值，值由 compose.yaml 从 .env 的 MYSQL_MCP_DB_* 映射。
+# 每个获批数据库一个 [[sources]] 块；两个及以上 source 时，工具名追加 _<source_id> 后缀。
+# 首个 source 的各字段带逐项注释；后续 source 字段含义相同，只保留块标题说明归属库。
+# 修改后：DBHub 支持 TOML 热重载，但增删 source/tools 结构后仍按部署手册仅重建 mysql 服务并复验 tools/list。
+# 新增/删除数据库：同步 [[sources]] 与紧随其后的 [[tools]]（每 source 必须同时列 execute_sql 与 search_objects），
+# 并同步部署手册的库清单、只读账号授权与测试 expectedDatabases；mysql/performance_schema/sys 等系统库不得作为 source。
+
+# ============================ source: b_algorithm_gateway ============================
+[[sources]]
+# source 唯一标识：进入工具名后缀与日志，使用字母/数字/下划线。
+id = "b_algorithm_gateway"
+# 给模型看的数据源说明，表明这是只读库；不得包含凭据或敏感连接信息。
+description = "Read-only MySQL database b_algorithm_gateway for local AI"
+# 数据库驱动类型；当前只支持 MySQL，不要改。
+type = "mysql"
+# 目标 MySQL 地址（容器网络内可解析的容器名/主机名）；由容器环境变量注入。
+host = "${MCP_DB_HOST}"
+# 目标 MySQL 端口；容器网络内默认 3306。
+port = 3306
+# 目标库名；与 source id 保持一致，便于把工具名对应回数据库。
+database = "b_algorithm_gateway"
+# 只读账号；值来自容器环境变量，不写明文。
+user = "${MCP_DB_USER}"
+# 只读账号口令；值来自容器环境变量插值，不写明文。
+password = "${MCP_DB_PASSWORD}"
+# 建立数据库连接的超时秒数。
+connection_timeout = 10
+# 单条查询最长执行秒数（MySQL 5.7 经 max_execution_time 生效）；限制慢查询占用连接。
+query_timeout = 30
+# 该 source 的连接池上限；开发机多库共用小池，避免占满 MySQL 连接数。
+pool_max_connections = 3
+# 惰性建连：首次调用该 source 的工具时才连库，启动不要求每个库都在线。
+lazy = true
+# DATETIME 的解释时区，与容器 TZ=Asia/Shanghai 一致，避免 NOW() 等方法出现时间偏移。
+timezone = "+08:00"
+
+# 工具白名单：某 source 一旦出现任意 [[tools]]，就只暴露列出的工具；因此 execute_sql 与 search_objects 必须成对列出。
+[[tools]]
+# 只读 SQL 工具；多 source 时实际名为 execute_sql_<source_id>。
+name = "execute_sql"
+# 工具所属 source（对应上面 sources.id）。
+source = "b_algorithm_gateway"
+# DBHub 事务级只读护栏；不是权限边界，兜底依赖 MySQL 只读账号的最小权限。
+readonly = true
+# 单次结果最多返回行数，超出截断并标记 truncated；控制进入模型上下文的规模。
+max_rows = 500
+
+[[tools]]
+# 对象检索工具（按对象类型查表、列、索引等元数据）；多 source 时实际名为 search_objects_<source_id>。
+name = "search_objects"
+# 工具所属 source；与 execute_sql 同源。
+source = "b_algorithm_gateway"
+
+# ============================ source: b_inspection_platform ============================
+[[sources]]
+id = "b_inspection_platform"
+description = "Read-only MySQL database b_inspection_platform for local AI"
+type = "mysql"
+host = "${MCP_DB_HOST}"
+port = 3306
+database = "b_inspection_platform"
+user = "${MCP_DB_USER}"
+password = "${MCP_DB_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "b_inspection_platform"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "b_inspection_platform"
+
+# ============================ source: c_iot ============================
+[[sources]]
+id = "c_iot"
+description = "Read-only MySQL database c_iot for local AI"
+type = "mysql"
+host = "${MCP_DB_HOST}"
+port = 3306
+database = "c_iot"
+user = "${MCP_DB_USER}"
+password = "${MCP_DB_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "c_iot"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "c_iot"
+
+# ============================ source: c_system ============================
+[[sources]]
+id = "c_system"
+description = "Read-only MySQL database c_system for local AI"
+type = "mysql"
+host = "${MCP_DB_HOST}"
+port = 3306
+database = "c_system"
+user = "${MCP_DB_USER}"
+password = "${MCP_DB_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "c_system"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "c_system"
+
+# ============================ source: c_tag ============================
+[[sources]]
+id = "c_tag"
+description = "Read-only MySQL database c_tag for local AI"
+type = "mysql"
+host = "${MCP_DB_HOST}"
+port = 3306
+database = "c_tag"
+user = "${MCP_DB_USER}"
+password = "${MCP_DB_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "c_tag"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "c_tag"
+
+# ============================ source: nacos ============================
+[[sources]]
+id = "nacos"
+description = "Read-only MySQL database nacos for local AI"
+type = "mysql"
+host = "${MCP_DB_HOST}"
+port = 3306
+database = "nacos"
+user = "${MCP_DB_USER}"
+password = "${MCP_DB_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "nacos"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "nacos"
+
+# ============================ source: wvp ============================
+[[sources]]
+id = "wvp"
+description = "Read-only MySQL database wvp for local AI"
+type = "mysql"
+host = "${MCP_DB_HOST}"
+port = 3306
+database = "wvp"
+user = "${MCP_DB_USER}"
+password = "${MCP_DB_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "wvp"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "wvp"

@@ -4,6 +4,6 @@
   "private": true,
   "description": "Static validation for independently deployed observability modules",
   "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test scripts/validate.test.mjs" },
+  "scripts": { "test": "node --test scripts/validate.test.mjs scripts/mcp-hub.test.mjs" },
   "devDependencies": { "yaml": "2.9.0" }
 }

@@ -1,0 +1,70 @@
+# MCP Hub 统一编排：一个 Compose project（默认 mcp-hub）管理本地 AI 使用的只读 MCP 服务。
+# 部署目录 /home/data/mcp-hub/ 与仓库 mcp-hub/ 同构；只保留已接入的服务，不预建占位服务或空目录。
+# 新增服务：在 services 追加并加注释，同时更新 .env.example、README 登记表、部署手册、接入端点表与测试。
+name: ${COMPOSE_PROJECT_NAME:-mcp-hub}
+
+# 所有服务共用的日志轮转：限制 json-file 日志占用的磁盘空间。
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '20m'
+    max-file: '3'
+
+services:
+  # ============================ mysql（MySQL 只读 MCP，DBHub 2.2.0） ============================
+  # 容器名由 project 派生：mcp-hub-mysql-1；只接入 MySQL 所在外部网络，不修改 MySQL 配置、端口或数据。
+  mysql:
+    # 固定镜像 tag（模板为 bytebase/dbhub:2.2.0）；不要用 latest，升级前核对上游只读实现与配置字段变化。
+    image: ${MYSQL_MCP_IMAGE:?set MYSQL_MCP_IMAGE}
+    # 容器内初始化进程处理信号与子进程回收，避免 docker stop 等待超时。
+    init: true
+    # 异常退出或宿主重启后拉起；人工 stop 后不自动恢复。
+    restart: unless-stopped
+    # 容器内存上限与 CPU 配额；空载约 65 MiB，按查询负载评估后再调整。
+    mem_limit: ${MYSQL_MCP_MEMORY_LIMIT:-256m}
+    cpus: 0.5
+    environment:
+      # DBHub 使用 Streamable HTTP；容器内监听 8080，只用 compose 端口映射对外发布。
+      TRANSPORT: http
+      PORT: '8080'
+      # 容器内必须监听 0.0.0.0 才能被 Docker 端口映射转发；宿主机暴露面由 ports 控制。
+      DBHUB_HOST: 0.0.0.0
+      # HTTP Bearer 令牌（映射自 .env 的 MYSQL_MCP_AUTH_TOKEN）；/healthz 免鉴权，其余 POST /mcp 需该令牌。
+      DBHUB_AUTH_TOKEN: ${MYSQL_MCP_AUTH_TOKEN:?set MYSQL_MCP_AUTH_TOKEN}
+      # 容器时区，配合 dbhub.toml 的 timezone="+08:00" 解释 DATETIME 并正确计算 NOW()。
+      TZ: Asia/Shanghai
+      # dbhub.toml 中 ${MCP_DB_*} 的插值来源；值来自 .env 的 MYSQL_MCP_DB_*。
+      MCP_DB_HOST: ${MYSQL_MCP_DB_HOST:?set MYSQL_MCP_DB_HOST}
+      MCP_DB_USER: ${MYSQL_MCP_DB_USER:?set MYSQL_MCP_DB_USER}
+      MCP_DB_PASSWORD: ${MYSQL_MCP_DB_PASSWORD:?set MYSQL_MCP_DB_PASSWORD}
+    # 覆盖镜像默认入口参数：只加载挂载的 TOML，不自动发现其它 source。
+    command: ['--config', '/app/dbhub.toml']
+    # 默认只绑定宿主机 loopback，经 SSH 隧道访问；如获准改绑内网 IP，须另批端口暴露并配置 DBHUB_ALLOWED_HOSTS。
+    ports:
+      - '${MYSQL_MCP_BIND_IP:-127.0.0.1}:${MYSQL_MCP_PORT:-18084}:8080'
+    volumes:
+      # 只读挂载 TOML；create_host_path:false 防止路径写错时自动生成空目录/空文件。
+      - type: bind
+        source: ./mysql/config/dbhub.toml
+        target: /app/dbhub.toml
+        read_only: true
+        bind:
+          create_host_path: false
+    # 只接入目标 MySQL 所在外部网络；不加入其它 MCP 或业务默认网络。
+    networks: [mysql-db]
+    healthcheck:
+      # 用容器内 Node 探测 /healthz，200 视为健康；不依赖镜像内是否有 curl/wget。
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:8080/healthz").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))']
+      # 每 15 秒探活一次，单次超时 5 秒，连续 10 次失败标记 unhealthy；启动 15 秒后开始探测。
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    logging: *logging
+    # 后续 redis、mq 等服务在同一 services 下追加：各自只接目标中间件所在的 external 网络，变量用各自前缀。
+
+# 外部 Docker 网络声明：mysql 服务通过它访问目标 MySQL 容器；网络须已存在（本模块不创建、不修改）。
+networks:
+  mysql-db:
+    external: true
+    name: ${MYSQL_MCP_DB_NETWORK:?set existing MySQL docker network}
