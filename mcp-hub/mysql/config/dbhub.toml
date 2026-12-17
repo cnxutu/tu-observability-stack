@@ -1,29 +1,35 @@
-# DBHub 只读数据源配置（只读挂载到容器 /app/dbhub.toml，由 compose.yaml 的 command 显式加载）。
-# 口令与连接目标不写在本文件：${MCP_DB_HOST} 等从容器环境变量插值，值由 compose.yaml 从 .env 的 MYSQL_MCP_DB_* 映射。
+# DBHub 只读数据源配置（单服务 mysql，同时承载 150 与 123 两个 MySQL 节点；只读挂载到容器 /app/dbhub.toml，由 compose.yaml 的 command 显式加载）。
+# 单个 DBHub 实例、单端口 18084、单 Bearer 令牌；每节点 7 个获批业务库，source id 以 _150 / _123 结尾区分节点，工具名带 _<source_id> 后缀（共 14 库 × 2 工具 = 28 个工具）。
+# 口令与连接目标不写在本文件：${MCP_DB_150_*} / ${MCP_DB_123_*} 从容器环境变量插值，值由 compose.yaml 从 .env 的 MYSQL_MCP_DB_150_* / MYSQL_MCP_DB_123_* 映射。
+# 节点 150：经 150 外部 Docker 网络（inspection-platform-product_star-network）连接容器名 mysql；节点 123：经 150 出网 NAT 连接 192.168.1.123:3306（依赖 123 既有 3306 发布）。
 # 每个获批数据库一个 [[sources]] 块；两个及以上 source 时，工具名追加 _<source_id> 后缀。
-# 首个 source 的各字段带逐项注释；后续 source 字段含义相同，只保留块标题说明归属库。
+# 150 的首个 source 与 123 的首个 source 各字段带逐项注释；后续 source 字段含义相同，只保留块标题说明归属库与节点。
 # 修改后：DBHub 支持 TOML 热重载，但增删 source/tools 结构后仍按部署手册仅重建 mysql 服务并复验 tools/list。
-# 新增/删除数据库：同步 [[sources]] 与紧随其后的 [[tools]]（每 source 必须同时列 execute_sql 与 search_objects），
-# 并同步部署手册的库清单、只读账号授权与测试 expectedDatabases；mysql/performance_schema/sys 等系统库不得作为 source。
+# 新增/删除数据库或节点：同步 [[sources]] 与紧随其后的 [[tools]]（每 source 必须同时列 execute_sql 与 search_objects），
+# 并同步对应节点只读账号授权、部署手册的库清单与测试 expectedDatabases；mysql/performance_schema/sys 等系统库不得作为 source。
 
-# ============================ source: b_algorithm_gateway ============================
+# ===============================================================================
+# 节点 150（150 的 MySQL，容器名 mysql，经 150 外部 Docker 网络）
+# ===============================================================================
+
+# ============================ source: b_algorithm_gateway_150 ============================
 [[sources]]
 # source 唯一标识：进入工具名后缀与日志，使用字母/数字/下划线。
-id = "b_algorithm_gateway"
+id = "b_algorithm_gateway_150"
 # 给模型看的数据源说明，表明这是只读库；不得包含凭据或敏感连接信息。
-description = "Read-only MySQL database b_algorithm_gateway for local AI"
+description = "Read-only MySQL database b_algorithm_gateway on node 150 for local AI"
 # 数据库驱动类型；当前只支持 MySQL，不要改。
 type = "mysql"
 # 目标 MySQL 地址（容器网络内可解析的容器名/主机名）；由容器环境变量注入。
-host = "${MCP_DB_HOST}"
+host = "${MCP_DB_150_HOST}"
 # 目标 MySQL 端口；容器网络内默认 3306。
 port = 3306
 # 目标库名；与 source id 保持一致，便于把工具名对应回数据库。
 database = "b_algorithm_gateway"
 # 只读账号；值来自容器环境变量，不写明文。
-user = "${MCP_DB_USER}"
+user = "${MCP_DB_150_USER}"
 # 只读账号口令；值来自容器环境变量插值，不写明文。
-password = "${MCP_DB_PASSWORD}"
+password = "${MCP_DB_150_PASSWORD}"
 # 建立数据库连接的超时秒数。
 connection_timeout = 10
 # 单条查询最长执行秒数（MySQL 5.7 经 max_execution_time 生效）；限制慢查询占用连接。
@@ -40,7 +46,7 @@ timezone = "+08:00"
 # 只读 SQL 工具；多 source 时实际名为 execute_sql_<source_id>。
 name = "execute_sql"
 # 工具所属 source（对应上面 sources.id）。
-source = "b_algorithm_gateway"
+source = "b_algorithm_gateway_150"
 # DBHub 事务级只读护栏；不是权限边界，兜底依赖 MySQL 只读账号的最小权限。
 readonly = true
 # 单次结果最多返回行数，超出截断并标记 truncated；控制进入模型上下文的规模。
@@ -50,18 +56,18 @@ max_rows = 500
 # 对象检索工具（按对象类型查表、列、索引等元数据）；多 source 时实际名为 search_objects_<source_id>。
 name = "search_objects"
 # 工具所属 source；与 execute_sql 同源。
-source = "b_algorithm_gateway"
+source = "b_algorithm_gateway_150"
 
-# ============================ source: b_inspection_platform ============================
+# ============================ source: b_inspection_platform_150 ============================
 [[sources]]
-id = "b_inspection_platform"
-description = "Read-only MySQL database b_inspection_platform for local AI"
+id = "b_inspection_platform_150"
+description = "Read-only MySQL database b_inspection_platform on node 150 for local AI"
 type = "mysql"
-host = "${MCP_DB_HOST}"
+host = "${MCP_DB_150_HOST}"
 port = 3306
 database = "b_inspection_platform"
-user = "${MCP_DB_USER}"
-password = "${MCP_DB_PASSWORD}"
+user = "${MCP_DB_150_USER}"
+password = "${MCP_DB_150_PASSWORD}"
 connection_timeout = 10
 query_timeout = 30
 pool_max_connections = 3
@@ -70,24 +76,24 @@ timezone = "+08:00"
 
 [[tools]]
 name = "execute_sql"
-source = "b_inspection_platform"
+source = "b_inspection_platform_150"
 readonly = true
 max_rows = 500
 
 [[tools]]
 name = "search_objects"
-source = "b_inspection_platform"
+source = "b_inspection_platform_150"
 
-# ============================ source: c_iot ============================
+# ============================ source: c_iot_150 ============================
 [[sources]]
-id = "c_iot"
-description = "Read-only MySQL database c_iot for local AI"
+id = "c_iot_150"
+description = "Read-only MySQL database c_iot on node 150 for local AI"
 type = "mysql"
-host = "${MCP_DB_HOST}"
+host = "${MCP_DB_150_HOST}"
 port = 3306
 database = "c_iot"
-user = "${MCP_DB_USER}"
-password = "${MCP_DB_PASSWORD}"
+user = "${MCP_DB_150_USER}"
+password = "${MCP_DB_150_PASSWORD}"
 connection_timeout = 10
 query_timeout = 30
 pool_max_connections = 3
@@ -96,24 +102,24 @@ timezone = "+08:00"
 
 [[tools]]
 name = "execute_sql"
-source = "c_iot"
+source = "c_iot_150"
 readonly = true
 max_rows = 500
 
 [[tools]]
 name = "search_objects"
-source = "c_iot"
+source = "c_iot_150"
 
-# ============================ source: c_system ============================
+# ============================ source: c_system_150 ============================
 [[sources]]
-id = "c_system"
-description = "Read-only MySQL database c_system for local AI"
+id = "c_system_150"
+description = "Read-only MySQL database c_system on node 150 for local AI"
 type = "mysql"
-host = "${MCP_DB_HOST}"
+host = "${MCP_DB_150_HOST}"
 port = 3306
 database = "c_system"
-user = "${MCP_DB_USER}"
-password = "${MCP_DB_PASSWORD}"
+user = "${MCP_DB_150_USER}"
+password = "${MCP_DB_150_PASSWORD}"
 connection_timeout = 10
 query_timeout = 30
 pool_max_connections = 3
@@ -122,24 +128,24 @@ timezone = "+08:00"
 
 [[tools]]
 name = "execute_sql"
-source = "c_system"
+source = "c_system_150"
 readonly = true
 max_rows = 500
 
 [[tools]]
 name = "search_objects"
-source = "c_system"
+source = "c_system_150"
 
-# ============================ source: c_tag ============================
+# ============================ source: c_tag_150 ============================
 [[sources]]
-id = "c_tag"
-description = "Read-only MySQL database c_tag for local AI"
+id = "c_tag_150"
+description = "Read-only MySQL database c_tag on node 150 for local AI"
 type = "mysql"
-host = "${MCP_DB_HOST}"
+host = "${MCP_DB_150_HOST}"
 port = 3306
 database = "c_tag"
-user = "${MCP_DB_USER}"
-password = "${MCP_DB_PASSWORD}"
+user = "${MCP_DB_150_USER}"
+password = "${MCP_DB_150_PASSWORD}"
 connection_timeout = 10
 query_timeout = 30
 pool_max_connections = 3
@@ -148,24 +154,24 @@ timezone = "+08:00"
 
 [[tools]]
 name = "execute_sql"
-source = "c_tag"
+source = "c_tag_150"
 readonly = true
 max_rows = 500
 
 [[tools]]
 name = "search_objects"
-source = "c_tag"
+source = "c_tag_150"
 
-# ============================ source: nacos ============================
+# ============================ source: nacos_150 ============================
 [[sources]]
-id = "nacos"
-description = "Read-only MySQL database nacos for local AI"
+id = "nacos_150"
+description = "Read-only MySQL database nacos on node 150 for local AI"
 type = "mysql"
-host = "${MCP_DB_HOST}"
+host = "${MCP_DB_150_HOST}"
 port = 3306
 database = "nacos"
-user = "${MCP_DB_USER}"
-password = "${MCP_DB_PASSWORD}"
+user = "${MCP_DB_150_USER}"
+password = "${MCP_DB_150_PASSWORD}"
 connection_timeout = 10
 query_timeout = 30
 pool_max_connections = 3
@@ -174,24 +180,24 @@ timezone = "+08:00"
 
 [[tools]]
 name = "execute_sql"
-source = "nacos"
+source = "nacos_150"
 readonly = true
 max_rows = 500
 
 [[tools]]
 name = "search_objects"
-source = "nacos"
+source = "nacos_150"
 
-# ============================ source: wvp ============================
+# ============================ source: wvp_150 ============================
 [[sources]]
-id = "wvp"
-description = "Read-only MySQL database wvp for local AI"
+id = "wvp_150"
+description = "Read-only MySQL database wvp on node 150 for local AI"
 type = "mysql"
-host = "${MCP_DB_HOST}"
+host = "${MCP_DB_150_HOST}"
 port = 3306
 database = "wvp"
-user = "${MCP_DB_USER}"
-password = "${MCP_DB_PASSWORD}"
+user = "${MCP_DB_150_USER}"
+password = "${MCP_DB_150_PASSWORD}"
 connection_timeout = 10
 query_timeout = 30
 pool_max_connections = 3
@@ -200,10 +206,216 @@ timezone = "+08:00"
 
 [[tools]]
 name = "execute_sql"
-source = "wvp"
+source = "wvp_150"
 readonly = true
 max_rows = 500
 
 [[tools]]
 name = "search_objects"
-source = "wvp"
+source = "wvp_150"
+
+# ===============================================================================
+# 节点 123（123 的 MySQL，192.168.1.123:3306，经 150 出网 NAT）
+# ===============================================================================
+
+# ============================ source: b_detect_123 ============================
+[[sources]]
+# source 唯一标识：进入工具名后缀与日志，使用字母/数字/下划线。
+id = "b_detect_123"
+# 给模型看的数据源说明，表明这是只读库；不得包含凭据或敏感连接信息。
+description = "Read-only MySQL database b_detect on node 123 for local AI"
+# 数据库驱动类型；当前只支持 MySQL，不要改。
+type = "mysql"
+# 目标 MySQL 地址（节点 123 的 LAN IP，来自 .env 的 MYSQL_MCP_DB_123_HOST）；由容器环境变量注入。
+host = "${MCP_DB_123_HOST}"
+# 目标 MySQL 端口；123 的容器既有发布 3306。
+port = 3306
+# 目标库名；与 source id 保持一致，便于把工具名对应回数据库。
+database = "b_detect"
+# 只读账号；值来自容器环境变量，不写明文。
+user = "${MCP_DB_123_USER}"
+# 只读账号口令；值来自容器环境变量插值，不写明文。
+password = "${MCP_DB_123_PASSWORD}"
+# 建立数据库连接的超时秒数；跨主机网络比本机 Docker 网络慢，必要时按实测调整。
+connection_timeout = 10
+# 单条查询最长执行秒数（MySQL 5.7 经 max_execution_time 生效）；限制慢查询占用连接。
+query_timeout = 30
+# 该 source 的连接池上限；开发机多库共用小池，避免占满 MySQL 连接数。
+pool_max_connections = 3
+# 惰性建连：首次调用该 source 的工具时才连库，启动不要求每个库都在线（网络断开时容器仍显示 healthy）。
+lazy = true
+# DATETIME 的解释时区，与容器 TZ=Asia/Shanghai 一致，避免 NOW() 等方法出现时间偏移。
+timezone = "+08:00"
+
+# 工具白名单：某 source 一旦出现任意 [[tools]]，就只暴露列出的工具；因此 execute_sql 与 search_objects 必须成对列出。
+[[tools]]
+# 只读 SQL 工具；多 source 时实际名为 execute_sql_<source_id>。
+name = "execute_sql"
+# 工具所属 source（对应上面 sources.id）。
+source = "b_detect_123"
+# DBHub 事务级只读护栏；不是权限边界，兜底依赖 MySQL 只读账号的最小权限。
+readonly = true
+# 单次结果最多返回行数，超出截断并标记 truncated；控制进入模型上下文的规模。
+max_rows = 500
+
+[[tools]]
+# 对象检索工具（按对象类型查表、列、索引等元数据）；多 source 时实际名为 search_objects_<source_id>。
+name = "search_objects"
+# 工具所属 source；与 execute_sql 同源。
+source = "b_detect_123"
+
+# ============================ source: c_iot_123 ============================
+[[sources]]
+id = "c_iot_123"
+description = "Read-only MySQL database c_iot on node 123 for local AI"
+type = "mysql"
+host = "${MCP_DB_123_HOST}"
+port = 3306
+database = "c_iot"
+user = "${MCP_DB_123_USER}"
+password = "${MCP_DB_123_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "c_iot_123"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "c_iot_123"
+
+# ============================ source: c_system_123 ============================
+[[sources]]
+id = "c_system_123"
+description = "Read-only MySQL database c_system on node 123 for local AI"
+type = "mysql"
+host = "${MCP_DB_123_HOST}"
+port = 3306
+database = "c_system"
+user = "${MCP_DB_123_USER}"
+password = "${MCP_DB_123_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "c_system_123"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "c_system_123"
+
+# ============================ source: c_tag_123 ============================
+[[sources]]
+id = "c_tag_123"
+description = "Read-only MySQL database c_tag on node 123 for local AI"
+type = "mysql"
+host = "${MCP_DB_123_HOST}"
+port = 3306
+database = "c_tag"
+user = "${MCP_DB_123_USER}"
+password = "${MCP_DB_123_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "c_tag_123"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "c_tag_123"
+
+# ============================ source: f_uav_data_dispatch_123 ============================
+[[sources]]
+id = "f_uav_data_dispatch_123"
+description = "Read-only MySQL database f_uav_data_dispatch on node 123 for local AI"
+type = "mysql"
+host = "${MCP_DB_123_HOST}"
+port = 3306
+database = "f_uav_data_dispatch"
+user = "${MCP_DB_123_USER}"
+password = "${MCP_DB_123_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "f_uav_data_dispatch_123"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "f_uav_data_dispatch_123"
+
+# ============================ source: nacos_123 ============================
+[[sources]]
+id = "nacos_123"
+description = "Read-only MySQL database nacos on node 123 for local AI"
+type = "mysql"
+host = "${MCP_DB_123_HOST}"
+port = 3306
+database = "nacos"
+user = "${MCP_DB_123_USER}"
+password = "${MCP_DB_123_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "nacos_123"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "nacos_123"
+
+# ============================ source: wvp_123 ============================
+[[sources]]
+id = "wvp_123"
+description = "Read-only MySQL database wvp on node 123 for local AI"
+type = "mysql"
+host = "${MCP_DB_123_HOST}"
+port = 3306
+database = "wvp"
+user = "${MCP_DB_123_USER}"
+password = "${MCP_DB_123_PASSWORD}"
+connection_timeout = 10
+query_timeout = 30
+pool_max_connections = 3
+lazy = true
+timezone = "+08:00"
+
+[[tools]]
+name = "execute_sql"
+source = "wvp_123"
+readonly = true
+max_rows = 500
+
+[[tools]]
+name = "search_objects"
+source = "wvp_123"

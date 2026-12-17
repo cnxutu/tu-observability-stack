@@ -1,5 +1,7 @@
 # MCP Hub 统一编排：一个 Compose project（默认 mcp-hub）管理本地 AI 使用的只读 MCP 服务。
 # 部署目录 /home/data/mcp-hub/ 与仓库 mcp-hub/ 同构；只保留已接入的服务，不预建占位服务或空目录。
+# 命名：一个 `<middleware>` 服务可承载多个节点（当前 mysql 单 DBHub 实例同时连接 150 与 123 两个 MySQL）；
+# 环境变量 `<MIDDLEWARE>_MCP_*`，节点专属的数据库凭据/主机用 `_<NODE>` 区分；source id 与工具名用 `_150`/`_123` 后缀区分节点。
 # 新增服务：在 services 追加并加注释，同时更新 .env.example、README 登记表、部署手册、接入端点表与测试。
 name: ${COMPOSE_PROJECT_NAME:-mcp-hub}
 
@@ -11,8 +13,10 @@ x-logging: &logging
     max-file: '3'
 
 services:
-  # ============================ mysql（MySQL 只读 MCP，DBHub 2.2.0） ============================
-  # 容器名由 project 派生：mcp-hub-mysql-1；只接入 MySQL 所在外部网络，不修改 MySQL 配置、端口或数据。
+  # ==================== mysql（单 DBHub 2.2.0 实例承载 150 与 123 两个 MySQL 节点） ====================
+  # 容器名由 project 派生：mcp-hub-mysql-1；一个端口（18084）、一个令牌、一份 dbhub.toml 提供 14 个库 source / 28 个工具。
+  # 网络：接入 150 的 MySQL 所在外部网络访问容器名 `mysql`；经该用户网络出网 NAT（源地址 192.168.1.150）访问 192.168.1.123:3306。
+  # 不改任何 MySQL 配置、端口或数据；123 依赖其既有 3306 发布，本模块不新增目标机端口暴露。
   mysql:
     # 固定镜像 tag（模板为 bytebase/dbhub:2.2.0）；不要用 latest，升级前核对上游只读实现与配置字段变化。
     image: ${MYSQL_MCP_IMAGE:?set MYSQL_MCP_IMAGE}
@@ -20,7 +24,7 @@ services:
     init: true
     # 异常退出或宿主重启后拉起；人工 stop 后不自动恢复。
     restart: unless-stopped
-    # 容器内存上限与 CPU 配额；空载约 65 MiB，按查询负载评估后再调整。
+    # 容器内存上限与 CPU 配额；空载约 65 MiB，按双节点查询负载评估后再调整。
     mem_limit: ${MYSQL_MCP_MEMORY_LIMIT:-256m}
     cpus: 0.5
     environment:
@@ -29,28 +33,32 @@ services:
       PORT: '8080'
       # 容器内必须监听 0.0.0.0 才能被 Docker 端口映射转发；宿主机暴露面由 ports 控制。
       DBHUB_HOST: 0.0.0.0
-      # HTTP Bearer 令牌（映射自 .env 的 MYSQL_MCP_AUTH_TOKEN）；/healthz 免鉴权，其余 POST /mcp 需该令牌。
+      # HTTP Bearer 令牌（.env 的 MYSQL_MCP_AUTH_TOKEN，一个令牌同时覆盖两个节点）；/healthz 免鉴权，其余 POST /mcp 需该令牌。
       DBHUB_AUTH_TOKEN: ${MYSQL_MCP_AUTH_TOKEN:?set MYSQL_MCP_AUTH_TOKEN}
       # 容器时区，配合 dbhub.toml 的 timezone="+08:00" 解释 DATETIME 并正确计算 NOW()。
       TZ: Asia/Shanghai
-      # dbhub.toml 中 ${MCP_DB_*} 的插值来源；值来自 .env 的 MYSQL_MCP_DB_*。
-      MCP_DB_HOST: ${MYSQL_MCP_DB_HOST:?set MYSQL_MCP_DB_HOST}
-      MCP_DB_USER: ${MYSQL_MCP_DB_USER:?set MYSQL_MCP_DB_USER}
-      MCP_DB_PASSWORD: ${MYSQL_MCP_DB_PASSWORD:?set MYSQL_MCP_DB_PASSWORD}
+      # dbhub.toml 中 ${MCP_DB_150_*} 与 ${MCP_DB_123_*} 的插值来源；值来自 .env 对应前缀变量。
+      MCP_DB_150_HOST: ${MYSQL_MCP_DB_150_HOST:?set MYSQL_MCP_DB_150_HOST}
+      MCP_DB_150_USER: ${MYSQL_MCP_DB_150_USER:?set MYSQL_MCP_DB_150_USER}
+      MCP_DB_150_PASSWORD: ${MYSQL_MCP_DB_150_PASSWORD:?set MYSQL_MCP_DB_150_PASSWORD}
+      MCP_DB_123_HOST: ${MYSQL_MCP_DB_123_HOST:?set MYSQL_MCP_DB_123_HOST}
+      MCP_DB_123_USER: ${MYSQL_MCP_DB_123_USER:?set MYSQL_MCP_DB_123_USER}
+      MCP_DB_123_PASSWORD: ${MYSQL_MCP_DB_123_PASSWORD:?set MYSQL_MCP_DB_123_PASSWORD}
     # 覆盖镜像默认入口参数：只加载挂载的 TOML，不自动发现其它 source。
     command: ['--config', '/app/dbhub.toml']
     # 默认只绑定宿主机 loopback，经 SSH 隧道访问；如获准改绑内网 IP，须另批端口暴露并配置 DBHUB_ALLOWED_HOSTS。
     ports:
       - '${MYSQL_MCP_BIND_IP:-127.0.0.1}:${MYSQL_MCP_PORT:-18084}:8080'
     volumes:
-      # 只读挂载 TOML；create_host_path:false 防止路径写错时自动生成空目录/空文件。
+      # 只读挂载合并后的 TOML（150/123 两个节点全部 source）；create_host_path:false 防止路径写错时自动生成空目录/空文件。
       - type: bind
         source: ./mysql/config/dbhub.toml
         target: /app/dbhub.toml
         read_only: true
         bind:
           create_host_path: false
-    # 只接入目标 MySQL 所在外部网络；不加入其它 MCP 或业务默认网络。
+    # 只接入 150 的 MySQL 所在外部用户网络：既解析 150 MySQL 容器名，也提供出网 NAT 访问 123 的 LAN IP。
+    # 不加入其它 MCP 或业务默认网络；跨节点只走 123 既有 3306 发布。
     networks: [mysql-db]
     healthcheck:
       # 用容器内 Node 探测 /healthz，200 视为健康；不依赖镜像内是否有 curl/wget。
@@ -61,9 +69,9 @@ services:
       retries: 10
       start_period: 15s
     logging: *logging
-    # 后续 redis、mq 等服务在同一 services 下追加：各自只接目标中间件所在的 external 网络，变量用各自前缀。
+    # 后续 redis、mq 等服务可在同一 services 下追加；如需要，再按 `<SERVICE>_<NODE>_MCP_*` 处理多节点。
 
-# 外部 Docker 网络声明：mysql 服务通过它访问目标 MySQL 容器；网络须已存在（本模块不创建、不修改）。
+# 外部 Docker 网络声明：150 的 MySQL 所在网络，同时作为容器出网访问 123 MySQL 的通道；网络须已存在（本模块不创建、不修改）。
 networks:
   mysql-db:
     external: true

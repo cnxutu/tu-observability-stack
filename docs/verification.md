@@ -286,3 +286,43 @@ JSDOM 交互检查通过：16 段前后翻页、首尾限制、四阶段直接�
 用户明确目标机部署目录只保留运行所需文件、不放文档：删除 `/home/data/mcp-hub/` 下的 `README.local.md` 与 `docs/`（`README.md` 此前已不在部署目录）。远端现存文件仅 `compose.yaml`、`.env`（0600）、`.env.example`、`mysql/config/dbhub.toml`；`mcp-hub-mysql-1` 仍为 running/healthy，未受删除影响。
 
 同步更新 `mcp-hub/README.md` 与 `mcp-hub/docs/deployment.md`（§2 文件对照、首次部署/迁移同步范围、日常更新一致性、验收清单）：目标机只同步 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`，README、README.local.md、`docs/` 与仓库根 `scripts/` 均不部署，文档只在仓库维护。验证：`npm test` 15 项通过；本地文档相对链接检查 31 处目标存在；`git diff --check` 通过（本轮只删远端文档与改本地文档，未重启容器、未提交或推送）。
+
+## MCP Hub 多节点改造与 123 接入验收（2026-12-17）
+
+按用户确认的多节点方案（每个节点一个独立 DBHub 服务、统一 mcp-hub project、命名 `<middleware>-<node>`）完成 P0-3 仓库改造、150 部署迁移与 123 接入。未改动 150/123 的 MySQL 配置、端口、数据或其它容器；实际主机路径与凭据只保存在本地/目标环境，以下为脱敏结论。
+
+仓库改造（P0-3）：`mcp-hub/compose.yaml` 改为 `mysql-150`（150 MySQL，外部网络 `mysql-150-db`，127.0.0.1:18084，配置 `mysql-150/config/dbhub.toml`）与 `mysql-123`（123 MySQL，compose 默认 bridge 出网，127.0.0.1:18085，配置 `mysql-123/config/dbhub.toml`，不设外部网络）；`.env.example` 改为 `MYSQL_150_MCP_*` 与 `MYSQL_123_MCP_*` 两个前缀块并逐项注释；`mysql-150/config/dbhub.toml` 保留 150 的 7 库（`b_algorithm_gateway`、`b_inspection_platform`、`c_iot`、`c_system`、`c_tag`、`nacos`、`wvp`），新增 `mysql-123/config/dbhub.toml` 为 123 的 7 库（`b_detect`、`c_iot`、`c_system`、`c_tag`、`f_uav_data_dispatch`、`nacos`、`wvp`），均为只读 `execute_sql`（`readonly=true`、`max_rows=500`）+ `search_objects`；同步更新 `README.md`、`docs/deployment.md`（新增 123 专属节 §6、迁移 §7.1、新增节点清单 §7.3）、`docs/access.md`、`docs/access/codex.md`、`docs/access/magpie.md`、`AGENTS.md`、根 `README.md`、`scripts/mcp-hub.test.mjs`、`package.json`。
+
+| 验证项 | 实际结果与边界 |
+| --- | --- |
+| 本地静态校验（部署前） | passed：`npm test` 15 项通过（双服务渲染与端口/网络隔离、双前缀变量与逐项注释、缺任一必填变量拒绝渲染、双服务端口/绑定/内存覆盖、两节点各自 7 库 TOML 只读断言、子目录收敛及 README/部署/接入文档覆盖双节点）；相对链接 32 处目标存在；`git diff --check` 与新增文件空白检查通过 |
+| 150 迁移备份 | passed：部署目录运行文件与 `.env` 备份到 `/home/data/mcp-hub-backups/pre-node-20261217-135252`（目录 0700，旧 `.env` 0600，旧 `mysql/` 配置 `diff -r` 一致）；备份后移除旧 `mysql/` 目录，按第 2 节只同步 `compose.yaml`、`.env.example`、`mysql-150/config/dbhub.toml`、`mysql-123/config/dbhub.toml`，部署目录无 README 与 `docs/` |
+| 150 `.env` 迁移 | passed：`.env` 权限 0600、18 个键均非空；旧 `MYSQL_MCP_*` 9 个键改名到 `MYSQL_150_MCP_*` 且 `MYSQL_150_MCP_AUTH_TOKEN` / `MYSQL_150_MCP_DB_PASSWORD` 与迁移前同值（仅布尔校验）；新增 `MYSQL_123_MCP_*` 8 个键，123 口令与令牌各自新生成且与 150 不同（未输出值） |
+| 123 只读账号 | passed：`CREATE USER 'mcp_ro'@'192.168.1.150'`（口令随机生成，经 stdin 写入，后重置为最终口令）；`SHOW GRANTS` 仅 `USAGE ON *.*` 与 7 个业务库（`b_detect`、`c_iot`、`c_system`、`c_tag`、`f_uav_data_dispatch`、`nacos`、`wvp`）的 `SELECT, SHOW VIEW`，无 `FILE/PROCESS/SUPER/ALL PRIVILEGES`；123 MySQL 容器 `6091ea96e9a9` StartedAt 2026-12-10 未变、healthy，其它 123 容器未变 |
+| 150 启动与容器 | passed：先移除旧容器 `mcp-hub-mysql-1`（18084 释放、18085 空闲），`docker compose config --quiet` 通过，仅新建 `mcp-hub-mysql-150-1`（172.12.5.22，`inspection-platform-product_star-network`，标签 project=`mcp-hub` service=`mysql-150`，`127.0.0.1:18084->8080`）与 `mcp-hub-mysql-123-1`（`mcp-hub_default`，标签 service=`mysql-123`，`127.0.0.1:18085->8080`）；两者 running/healthy、重启 0，镜像 ID `sha256:49c1af2b...` 与迁移前一致；本次新建 `mcp-hub_default` 网络；宿主机监听仅这两个 loopback 端口 |
+| 文件一致性 | passed：本地与远端 `compose.yaml`、`.env.example`、`mysql-150/config/dbhub.toml`、`mysql-123/config/dbhub.toml` SHA256 全部一致（`5871e81e…`、`fbc73a4e…`、`5d8ff079…`、`8a58d4ff…`）；目标机无 README/docs 文档 |
+| 鉴权与跨节点隔离 | passed：18084 与 18085 各自 `/healthz` 无令牌 200、匿名/错误令牌 `POST /mcp` 401；150 令牌请求 18085 与 123 令牌请求 18084 均 401；各自正确令牌 `initialize` 200（协议 2025-03-26，`DBHub MCP Server` 2.2.0）与 `tools/list` 200 |
+| 工具与只读（逐服务） | passed：18084 返回 14 个工具（含 `b_algorithm_gateway`、`b_inspection_platform` 等 150 的 7 库 id，不含 123 专有库）；18085 返回 14 个工具（含 `b_detect`、`f_uav_data_dispatch` 等 123 的 7 库 id，不含 150 专有库）；`execute_sql_b_inspection_platform`（150）与 `execute_sql_b_detect`（123）执行 `SELECT 1` 均 `success: true`；`INSERT` 均返回 `READONLY_VIOLATION`，未产生表或数据 |
+| 隔离/基线 | 部分：除移除旧 `mcp-hub-mysql-1`、新增两个 mcp-hub 容器外，全容器 ID/StartedAt 仅 `emqx` 与 `inspection-platform-product-emqx-init-1` 变化（13:54–13:55 窗口内出现 die/start 与 destroy/rename/start 事件、emqx RestartCount 曾为 7 后归 0，属既有 `inspection-platform-product` 工程被外部并发重建，不是本模块命令；其余 34 个非 mcp-hub 容器（不含 emqx 相关）ID/StartedAt 不变）；150 MySQL 容器 `51c182633f3b` StartedAt 2026-11-03 未变；123 MySQL 未变；未创建/删除 150 账号，未改任何 MySQL 配置或数据 |
+| 未执行/边界 | 未修改本机 Codex/Magpie 客户端配置与令牌文件（客户端接入步骤已写入 `docs/access.md`、`access/codex.md`、`access/magpie.md`：单条 SSH 隧道同时 `-L 18084` 与 `-L 18085`，令牌变量 `MYSQL_150_MCP_TOKEN`/`MYSQL_123_MCP_TOKEN`，服务名 `mysql-150`/`mysql-123`）；未做真实 Codex/Magpie 会话调用、HTTPS 或内网直连验证；未提交或推送 |
+
+结论：多节点 mcp-hub 改造与 123 接入完成，`mcp-hub-mysql-150-1`（18084）与 `mcp-hub-mysql-123-1`（18085）均健康且鉴权、工具清单、只读边界复验通过，150/123 MySQL 本身未被改动；外部并发重建 emqx 的事件只记录，不归因或处理。旧备份 `/home/data/mcp-hub-backups/pre-node-20261217-135252` 与 `/home/data/mcp-hub-backups/mysql-mcp-20261217-1155` 保留待确认后清理。
+
+## MCP Hub 单 DBHub 双节点收敛验收（2026-12-17）
+
+用户指出双服务形态与预期不符：要求 150 上“一个 DBHub 容器承载两个 MySQL 节点的 MCP”。已按此收敛：当前为单个 `mysql` 服务（单容器 `mcp-hub-mysql-1`、单端口 `127.0.0.1:18084`、单 Bearer 令牌、单文件 `mysql/config/dbhub.toml`），两个节点的 14 个库作为同一 DBHub 的 14 个 source（id 加 `_150` / `_123` 后缀），暴露 28 个工具；客户端只需连接一个端点 `http://127.0.0.1:18084/mcp`，按工具名后缀区分节点。上方“多节点改造与 123 接入验收”为中间形态历史，当前以本节为准。
+
+仓库改造（P0-3）：`mcp-hub/compose.yaml` 恢复为单服务 `mysql`（`networks: [mysql-db]` 仅接入 150 MySQL 外部网络，经其出网 NAT 访问 123）；`.env.example` 为 `MYSQL_MCP_*` 公共项 + `MYSQL_MCP_DB_150_*` / `MYSQL_MCP_DB_123_*` 节点凭据（13 个键，逐项注释）；删除 `mysql-150/`、`mysql-123/` 目录，合并为 `mcp-hub/mysql/config/dbhub.toml`（150 的 7 库 `_150`、123 的 7 库 `_123`，各 source 两条只读工具）；同步更新 `README.md`、`docs/deployment.md`（新增 §7.1 双服务→单服务迁移、§7.3 新增库/节点/中间件改动清单）、`docs/access.md`（单端点 28 工具与节点后缀）、`docs/access/codex.md`（单 `[mcp_servers.mysql]`、`MYSQL_MCP_TOKEN`）、`docs/access/magpie.md`（单 `mysql` Library 条目）、`AGENTS.md`、根 `README.md`、`scripts/mcp-hub.test.mjs`。
+
+| 验证项 | 实际结果与边界 |
+| --- | --- |
+| 本地静态校验（部署前） | passed：`npm test` 15 项通过（单 DBHub 服务/端口/网络/映射断言、环境模板前缀与逐项注释、9 个必填变量缺一拒绝渲染、端口/绑定/内存覆盖、14 source/28 工具/只读/双节点凭据插值断言、目录收敛与文档覆盖）；相对链接 30 处目标存在；`git diff --check` 通过 |
+| 150 迁移备份与文件 | passed：备份到 `/home/data/mcp-hub-backups/pre-single-dbhub-20261217-140946`（目录 0700、旧 `.env` 0600、旧 `mysql-150/` 与 `mysql-123/` `diff -r` 一致）；同步 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`，移除旧 `mysql-150/`、`mysql-123/` 目录与未用的 `mcp-hub_default` 网络；部署目录仅 4 个运行文件，无 README/docs；本地与远端三文件 SHA256 一致（`fd0737b0…`、`675b9cde…`、`eaab4ecf…`） |
+| 150 `.env` 迁移 | passed：13 个键全部非空、权限 0600；`MYSQL_MCP_AUTH_TOKEN` 沿用旧 150 令牌，`MYSQL_MCP_DB_150_PASSWORD` / `MYSQL_MCP_DB_123_PASSWORD` 分别沿用 150/123 既有口令（仅布尔校验，未输出值）；旧 `MYSQL_150_MCP_*`/`MYSQL_123_MCP_*` 键与 123 的独立令牌已移除，两节点数据库口令保持互不相同 |
+| 容器与端口 | passed：移除旧 `mcp-hub-mysql-150-1`、`mcp-hub-mysql-123-1`（及 18085 监听），仅新建 `mcp-hub-mysql-1` running/healthy、重启 0；镜像 ID `sha256:49c1af2b...` 未变；`127.0.0.1:18084->8080`；仅接 `inspection-platform-product_star-network`（172.12.5.22）；标签 project=`mcp-hub` service=`mysql`；18085 不再监听 |
+| 鉴权与协议 | passed：`/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 401；正确令牌 `initialize` 200（协议 2025-03-26，`DBHub MCP Server` 2.2.0）；`tools/list` 返回 28 个工具 |
+| 双节点 source 与只读 | passed：14 个 source id 为 150 的 7 库 `_150` + 123 的 7 库 `_123`，每 id 均有 `execute_sql_` 与 `search_objects_` 两个工具；`execute_sql_b_inspection_platform_150`、`execute_sql_b_detect_123`、`execute_sql_c_iot_150`、`execute_sql_c_iot_123` 执行 `SELECT 1` 均 `success: true`（同一容器同时连通两节点；同名库分别命中两节点）；`execute_sql_b_inspection_platform_150` 与 `execute_sql_b_detect_123` 提交 `INSERT` 均返回 `READONLY_VIOLATION`，未产生表或数据 |
+| 隔离/基线 | passed：全容器列表相对迁移前仅移除两个旧 mcp-hub 容器（`mcp-hub-mysql-150-1`、`mcp-hub-mysql-123-1`）、新增 `mcp-hub-mysql-1`；150 MySQL、123 MySQL 及全部其它容器 ID/StartedAt 未变；本步未建/改任何 MySQL 账号、配置或数据 |
+| 未执行/边界 | 未修改本机 Codex/Magpie 配置与令牌文件（接入步骤见 `docs/access.md`：单隧道 `-L 127.0.0.1:18084:127.0.0.1:18084`、单令牌变量 `MYSQL_MCP_TOKEN`、单服务名 `mysql`）；未做真实 Codex/Magpie 会话调用、HTTPS 或内网直连验证；未提交或推送 |
+
+结论：150 上已是单 DBHub 容器同时服务 150 与 123 两个 MySQL 节点，端口 18084、单令牌、28 个工具（`_150`/`_123` 后缀区分），两节点查询与只读拒绝均验收通过；目标 MySQL 未被改动。备份 `/home/data/mcp-hub-backups/pre-single-dbhub-20261217-140946`、`/home/data/mcp-hub-backups/pre-node-20261217-135252`、`/home/data/mcp-hub-backups/mysql-mcp-20261217-1155` 保留待确认后清理。

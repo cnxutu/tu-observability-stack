@@ -1,31 +1,34 @@
 # MCP Hub 部署与维护手册
 
-本手册用于在开发/测试机首次部署、恢复部署上下文、从旧 `mysql-mcp` 模块迁移以及日常更新 `mcp-hub`。先读仓库根 `AGENTS.md` 与模块 [README](../README.md)，再执行本页。
+本手册用于在开发/测试机首次部署、恢复部署上下文、从旧布局迁移、接入新数据库/节点以及日常更新 `mcp-hub`。先读仓库根 `AGENTS.md` 与模块 [README](../README.md)，再执行本页。
 
-部署位置约定：`/home/data/mcp-hub/`（目标机部署目录）与仓库 `mcp-hub/` 同构。一个 Compose project（`mcp-hub`）、一份 `compose.yaml`、一份 0600 `.env` 管理所有只读 MCP 服务；变量以 `<SERVICE>_MCP_` 前缀区分；令牌每服务独立；只有需要挂载配置或其它独立文件的服务才建 `<service>/` 子目录。
+部署位置约定：`/home/data/mcp-hub/`（目标机部署目录，当前为 150）与仓库 `mcp-hub/` 同构。一个 Compose project（`mcp-hub`）、一份 `compose.yaml`、一份 0600 `.env` 管理所有只读 MCP 服务；当前唯一服务 `mysql` 是一个 DBHub 2.2.0 容器，同时承载 150 与 123 两个 MySQL 节点的只读 source（14 个 source、28 个工具，source id 以 `_150` / `_123` 结尾）。目标机只放运行所需文件，README 与 `docs/` 只在仓库维护、不部署。
 
-本手册按服务分节：第 1–4、6–8 节是 hub 公共内容；第 5 节是当前唯一已接入服务 `mysql` 的专属配置与验收。后续 redis、mq 等在同一 compose 追加服务时，按 README 的“新增或下线一个 MCP 服务”清单执行，并在此追加同名一节与公共 `.env`/`compose` 条目。部署中的实际主机、连接、路径与凭据只保存在本地与目标环境，不写入工程。
+本手册按内容分节：第 1–4、7–11 节是 hub 公共内容；第 5 节是 `mysql` 服务的统一配置与源清单；第 6 节是两个节点的只读账号；后续新增数据库、节点或中间件按同样结构追加。
 
 ## 1. 输入与前置条件
 
-部署或迁移前确认以下事实，缺项先只读核实而不是假设：
+部署、迁移或接入新库/新节点前确认以下事实，缺项先只读核实而不是假设：
 
-- 目标主机 SSH alias/用途，以及 `/home/data/mcp-hub/`（或可创建的父目录）对目标账号可写；本地编辑与静态校验不代表获准部署。
+- 目标主机 SSH 可用；当前 hub 部署在 150（`192.168.1.150`），`/home/data/mcp-hub/` 对部署账号可写；本地编辑与静态校验不代表获准部署或变更。
 - 目标机 Docker Compose v2.20+，本地静态校验需 Node.js 22+。
-- 目标中间件事实（当前为 MySQL）：容器名、版本、所在 Docker 网络与网段、可读库范围。当前开发环境已知事实为 MySQL 5.7.44、容器 `mysql`、网络 `inspection-platform-product_star-network`（`172.12.5.0/24`），迁移到其它环境以只读勘察结果为准。
-- 最近一次全容器 ID/StartedAt/image 基线，用于在迁移或更新后证明只变化本模块目标服务。
-- 目标机端口占用：用 `ss -ltn` 与 `docker ps` 核实本轮服务的 `MYSQL_MCP_PORT`（模板 18084；18083 已被开发机现有 EMQX 占用）。冲突时改本地 `.env` 并同步模板、测试与文档，不占用其它服务端口。后续服务的建议端口为 18085、18086，仅是预留建议，使用前同样实测。
-- 镜像：固定 tag 已缓存/可拉取（当前 DBHub 2.2.0）；拉取或导入路径见 5.4，不使用 `latest`。
-- 现有部署形态：决定走首次部署、迁移还是日常更新——是否存在旧 `/home/data/mcp-hub/mysql-mcp/`（旧独立 project 目录）与旧的 `/home/data/mcp-hub/README.md` 本地清单。
-- 操作授权：创建或修改 MySQL 账号、停止旧 Compose project、启动或重建容器属于 Planned Runtime Change，需任务阶段明确批准；本手册不自动授权。
+- 目标节点 MySQL 事实（当前两个节点）：
+  - 150：MySQL 5.7.44、容器 `mysql`、所在 Docker 网络 `inspection-platform-product_star-network`（`172.12.5.0/24`）；只读账号 `mcp_ro@172.12.5.%` 仅获 7 个业务库 `SELECT, SHOW VIEW`。
+  - 123：主机 `b-detect-123`（`192.168.1.123`）、MySQL 5.7.44、容器 `mysql`（网络 `star-network`）；既有发布 `0.0.0.0:3306->3306`；150 的 DBHub 容器经 150 外部 Docker 网络出网 NAT 可到 `192.168.1.123:3306`，123 侧观测到的来源为 `192.168.1.150`；只读账号 `mcp_ro@192.168.1.150` 仅获 123 的 7 个业务库 `SELECT, SHOW VIEW`。
+  - 以上为开发环境实测事实；迁移环境以只读勘察为准。若 123 的 3306 发布被关闭，123 的 source 将不可达，需另批准替代路径。
+- 最近一次全容器 ID/StartedAt/image 基线，用于证明变更只涉及 `mcp-hub` 的 `mysql` 容器。
+- 150 宿主机端口：`MYSQL_MCP_PORT` 模板 18084（18083 已被 EMQX 占用）；部署前用 `ss -ltn` 与 `docker ps` 核实未被占用；冲突时改 `.env` 并同步模板、测试与文档，不占用其它服务端口。
+- 镜像：固定 tag 已缓存/可拉取（DBHub 2.2.0，镜像 ID `sha256:49c1af2b...`），拉取或导入见 6.4，不使用 `latest`。
+- 现有部署形态：决定走首次部署、迁移（旧双服务 `mysql-150`/`mysql-123` 或更早的单服务 `mysql` → 当前单容器双节点布局）、接入新库/节点还是日常更新。
+- 操作授权：新建/修改 MySQL 只读账号、停止或重建容器属于 Planned Runtime Change，需任务阶段明确批准；本手册不自动授权。
 
 ## 2. 部署目录与文件对照
 
 ~~~text
 仓库 mcp-hub/（文档与编排源）          目标机 /home/data/mcp-hub/（只放运行所需文件）
-├── compose.yaml                      compose.yaml                统一编排：services.mysql（redis/mq 后续追加）
+├── compose.yaml                      compose.yaml                统一编排：单服务 mysql（双节点 source）
 ├── .env.example                      .env.example                模板（不覆盖 .env）
-├── mysql/config/dbhub.toml           mysql/config/dbhub.toml     仅 mysql 需要的挂载配置
+├── mysql/config/dbhub.toml           mysql/config/dbhub.toml     14 个 source（_150/_123）与只读工具
 ├── README.md                         —— 不同步
 ├── docs/deployment.md                —— 不同步
 ├── docs/access.md                    —— 不同步
@@ -33,28 +36,29 @@
                                       .env                        本机配置，0600，不入 Git
 ~~~
 
-- 只同步运行所需文件到目标机：`compose.yaml`、`.env.example`、各服务挂载配置（当前 `mysql/config/dbhub.toml`）；不覆盖既有 `.env`。
+- 只同步运行所需文件到目标机：`compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`；不覆盖既有 `.env`。
 - 文档（`README.md`、`docs/**`）只在仓库维护，不部署到目标机；目标机不放 README、README.local.md 或 docs/。仓库根 `scripts/`、`docs/verification.md` 同样不部署。
-- 更新或迁移前先备份目标机的 `compose.yaml`、各服务配置与 `.env`。旧部署遗留的 `/home/data/mcp-hub/README.md` 等文档在迁移或清理时一并备份后移除，不保留在部署根。
+- 更新、迁移或接入新库/节点前先备份目标机的 `compose.yaml`、`mysql/config/dbhub.toml` 与 `.env`。
 
 ## 3. `.env` 逐项说明
 
-模板：[../.env.example](../.env.example)。复制为 `/home/data/mcp-hub/.env` 后设 `0600`；随机凭据在目标机生成或从旧部署迁移，不打印到屏幕、日志或会话。每个变量在模板中都有对应注释，修改模板时保持注释与变量一一对应。
+模板：[../.env.example](../.env.example)。复制为 `/home/data/mcp-hub/.env` 后设 `0600`；随机凭据在目标机生成或在迁移时保留，不打印到屏幕、日志或会话。每个变量在模板中都有对应注释，修改模板时保持注释与变量一一对应。
 
-| 变量 | 必填 | 模板默认 | 作用 | 改动影响 |
+| 变量 | 必填 | 模板默认 | 作用 | 改动影响/备注 |
 | --- | --- | --- | --- | --- |
-| `COMPOSE_PROJECT_NAME` | 是 | `mcp-hub` | 统一 Compose project 名；容器名为 `mcp-hub-<service>-1` | 改变会让旧容器成为另一个 project 的孤儿；迁移时由 `mysql-mcp` 固定改为 `mcp-hub` |
-| `MYSQL_MCP_IMAGE` | 是 | `bytebase/dbhub:2.2.0` | mysql 服务的 DBHub 镜像（固定 tag，不用 `latest`） | 升级前核对上游只读实现/配置字段，换值后仅重建 `mysql` |
-| `MYSQL_MCP_MEMORY_LIMIT` | 否 | `256m` | mysql 容器内存上限（空载约 65 MiB） | 调大需宿主余量；变化后重建 `mysql` |
-| `MYSQL_MCP_BIND_IP` | 否 | `127.0.0.1` | 宿主机发布地址，默认仅 loopback 经 SSH 隧道访问 | 改内网 IP 属暴露面变更，须另批并配置 `DBHUB_ALLOWED_HOSTS` |
-| `MYSQL_MCP_PORT` | 否 | `18084` | 宿主机发布端口，映射容器 8080 | 部署前核实未占用；改动要同步测试、接入端点表与客户端配置 |
-| `MYSQL_MCP_DB_NETWORK` | 是 | 开发环境 MySQL 网络示例 | mysql 服务接入的外部 Docker 网络（已存在，本模块不创建） | 改后重建 `mysql`；只读账号来源网段须与新网络子网匹配 |
-| `MYSQL_MCP_DB_HOST` | 是 | `mysql` | 同一外部网络内的目标 MySQL 容器名/主机名 | 换库换环境时同步 dbhub.toml 与只读账号授权 |
-| `MYSQL_MCP_DB_USER` | 是 | `mcp_ro` | 专用只读 MySQL 账号（仅获批库 `SELECT, SHOW VIEW`） | 不复用 root 或应用账号；改后重建 `mysql` |
-| `MYSQL_MCP_DB_PASSWORD` | 是 | 空（必填） | 只读账号口令，本地生成写入 | 轮换时同步 MySQL 账号与 `.env` 后仅重建 `mysql` |
-| `MYSQL_MCP_AUTH_TOKEN` | 是 | 空（必填） | mysql 服务 HTTP Bearer 令牌，容器内映射为 `DBHUB_AUTH_TOKEN`；支持逗号分隔多值轮换 | 客户端侧环境变量名为 `MYSQL_MCP_TOKEN`；改动后重建 `mysql` 并同步轮换流程 |
-
-后续服务在本表下方追加自己的 `<SERVICE>_MCP_*` 行块，不修改 mysql 变量名。
+| `COMPOSE_PROJECT_NAME` | 是 | `mcp-hub` | Compose project 名；容器名为 `mcp-hub-mysql-1` | 改变会让旧容器成为孤儿 |
+| `MYSQL_MCP_IMAGE` | 是 | `bytebase/dbhub:2.2.0` | DBHub 镜像（固定 tag，不用 `latest`） | 换值后仅重建 `mysql` |
+| `MYSQL_MCP_MEMORY_LIMIT` | 否 | `256m` | `mysql` 容器内存上限（空载约 65 MiB） | 变化后重建 `mysql` |
+| `MYSQL_MCP_BIND_IP` | 否 | `127.0.0.1` | 宿主机发布地址（默认仅 loopback，经 SSH 隧道） | 改内网 IP 属暴露面变更，须另批并配置 `DBHUB_ALLOWED_HOSTS` |
+| `MYSQL_MCP_PORT` | 否 | `18084` | 宿主机发布端口（映射容器 8080） | 部署前核实未占用；改动同步测试、端点表与客户端 |
+| `MYSQL_MCP_AUTH_TOKEN` | 是 | 空（必填） | 服务 HTTP Bearer 令牌（容器内映射为 `DBHUB_AUTH_TOKEN`，单令牌覆盖 14 个 source）；支持逗号分隔多值轮换 | 客户端环境变量名 `MYSQL_MCP_TOKEN`；改动后重建 `mysql` |
+| `MYSQL_MCP_DB_NETWORK` | 是 | 150 的 MySQL 网络示例 | 150 外部 Docker 网络（须已存在，本模块不创建）；同时提供出网 NAT 访问 123 | 改变后重建 `mysql`；150 账号来源网段与 123 观测到的 NAT 源地址都随之核对 |
+| `MYSQL_MCP_DB_150_HOST` | 是 | `mysql` | 150 MySQL 容器名（同一外部网络内可解析） | 换环境时同步 dbhub.toml 与授权 |
+| `MYSQL_MCP_DB_150_USER` | 是 | `mcp_ro` | 150 专用只读账号 | 不复用 root/应用账号 |
+| `MYSQL_MCP_DB_150_PASSWORD` | 是 | 空（必填） | 150 只读账号口令 | 轮换时同步 MySQL 账号与 `.env` 后重建 `mysql`；与 123 口令不同 |
+| `MYSQL_MCP_DB_123_HOST` | 是 | `192.168.1.123` | 123 MySQL 的 LAN IP（跨 Docker 主机，不能写容器名 `mysql`） | IP 变化时同步更新；依赖 123 既有 3306 发布 |
+| `MYSQL_MCP_DB_123_USER` | 是 | `mcp_ro` | 123 专用只读账号（仅来源 192.168.1.150） | 不复用 150 账号或 123 管理员账号 |
+| `MYSQL_MCP_DB_123_PASSWORD` | 是 | 空（必填） | 123 只读账号口令 | 与 150 口令不同；轮换时同步 123 MySQL 账号与 `.env` 后重建 `mysql` |
 
 ## 4. `compose.yaml` 逐项说明
 
@@ -62,64 +66,71 @@
 
 | 项 | 当前值/来源 | 作用与为什么 | 修改时注意 |
 | --- | --- | --- | --- |
-| `name` | `${COMPOSE_PROJECT_NAME:-mcp-hub}` | 固定 project 名，容器名由它派生（`mcp-hub-mysql-1`） | 不逐服务改 project，所有 MCP 服务同属 `mcp-hub` |
-| `x-logging` | json-file，`max-size: 20m`、`max-file: 3` | 所有服务共用的日志轮转，防日志占满磁盘 | 各服务通过 `logging: *logging` 引用 |
-| `services.mysql.image` | `${MYSQL_MCP_IMAGE:?}` | 固定 DBHub 镜像；`:?` 缺变量时渲染失败，避免带空值启动 | 不用 `latest`；升级核对上游后只重建 `mysql` |
-| `init` | `true` | 容器内初始化进程处理信号/回收子进程，避免 `docker stop` 等待超时 | 保持开启 |
-| `restart` | `unless-stopped` | 异常退出或宿主重启后拉起，人工 stop 后不自动恢复 | 与仓库其它开发模块一致 |
-| `mem_limit` / `cpus` | 256m / 0.5 | 资源上限，防止空载小服务异常膨胀影响宿主 | 按负载评估后同时更新 `.env` 与本节 |
-| `environment.TRANSPORT` | `http` | DBHub 以 Streamable HTTP 运行 | 不改为 stdio（服务端常驻形态不适用） |
-| `environment.PORT` | `8080` | 容器内监听端口，由 `ports` 映射到宿主机 | 改它须同步 `ports` 右侧与 healthcheck URL |
-| `environment.DBHUB_HOST` | `0.0.0.0` | 容器内监听地址，让 Docker 端口转发可达 | 宿主机暴露面由 `ports` 控制；不要改成 `127.0.0.1`（端口转发收不到） |
-| `environment.DBHUB_AUTH_TOKEN` | `${MYSQL_MCP_AUTH_TOKEN:?}` | HTTP Bearer 令牌；`/healthz` 免鉴权，其余 `POST /mcp` 需令牌 | 令牌轮换后仅重建 `mysql` |
-| `environment.TZ` | `Asia/Shanghai` | 容器时区，配合 `dbhub.toml` 的 `timezone="+08:00"` 解释 DATETIME | 两者保持一致 |
-| `environment.MCP_DB_HOST/USER/PASSWORD` | `${MYSQL_MCP_DB_*:?}` | 供 `dbhub.toml` 中 `${MCP_DB_*}` 插值；容器内变量名与 TOML 引用保持不变 | 不要把口令直接写进 TOML 或 compose |
-| `command` | `['--config', '/app/dbhub.toml']` | 只加载挂载的 TOML，`--config` 不与 `--dsn` 同用 | 保持显式加载，不依赖默认发现 |
-| `ports` | `${MYSQL_MCP_BIND_IP:-127.0.0.1}:${MYSQL_MCP_PORT:-18084}:8080` | 宿主机 loopback 到容器 8080 | 只发布 loopback；改绑内网 IP 需另批并配置 `DBHUB_ALLOWED_HOSTS` |
-| `volumes` | `./mysql/config/dbhub.toml` → `/app/dbhub.toml` 只读，`create_host_path: false` | 只读挂载本服务配置；路径错误时不自动建空目录/空文件 | 子目录归属：仅需挂载配置的服务才有 `<service>/` 目录 |
-| `networks`（service） | `[mysql-db]` | 只接入目标 MySQL 所在外部网络；服务间不共用网络 | 每服务只接自己的目标网络，不加入其它 MCP 网络 |
-| `healthcheck` | 容器内 Node `fetch` `/healthz`，15s 间隔、5s 超时、10 次重试、15s 启动宽限 | 以 200 判定健康；用镜像自带 Node，不依赖 curl/wget | 改端口同步 URL；探针通过不等于业务查询已验证 |
-| `networks.mysql-db` | `external: true`，`name: ${MYSQL_MCP_DB_NETWORK:?}` | 引用已存在的外部网络，本模块不创建/修改 | 网络不存在会启动失败；不改为 `docker network create` 由本模块建 |
-| 后续 redis/mq 服务 | — | 在 `services` 下追加并逐项注释 | 各自只接目标中间件 external 网络、各自前缀变量、无挂载需求不建子目录 |
+| `name` | `${COMPOSE_PROJECT_NAME:-mcp-hub}` | 固定 project 名，容器名派生为 `mcp-hub-<service>-1` | 所有 MCP 服务同属一个 project |
+| `x-logging` | json-file，`max-size: 20m`、`max-file: 3` | 共用日志轮转，防日志占满磁盘 | 各服务 `logging: *logging` |
+| `services.mysql.image` | `${MYSQL_MCP_IMAGE:?}` | 固定 DBHub 镜像；`:?` 缺变量时渲染失败 | 不用 `latest`；升级核对上游后只重建 `mysql` |
+| `services.mysql.init/restart` | `true` / `unless-stopped` | 初始化进程处理信号；异常退出或宿主重启后拉起，人工 stop 不自动恢复 | 保持与仓库其它服务一致 |
+| `services.mysql.mem_limit/cpus` | `${MYSQL_MCP_MEMORY_LIMIT:-256m}` / `0.5` | 资源上限，避免异常膨胀影响宿主 | 调整后同步 `.env` 并仅重建 `mysql` |
+| `services.mysql.environment.TRANSPORT/PORT/DBHUB_HOST/TZ` | `http` / `8080` / `0.0.0.0` / `Asia/Shanghai` | Streamable HTTP；容器内监听 0.0.0.0 仅为 Docker 端口转发可达；时区配合 TOML `+08:00` | 宿主机暴露由 `ports` 控制；改端口同步 healthcheck URL |
+| `services.mysql.environment.DBHUB_AUTH_TOKEN` | `${MYSQL_MCP_AUTH_TOKEN:?}` | HTTP Bearer 令牌，`/healthz` 免鉴权，其余 `POST /mcp` 需该令牌 | 单令牌覆盖全部 source；轮换后重建 `mysql` |
+| `services.mysql.environment.MCP_DB_150_*` | `MCP_DB_150_HOST/USER/PASSWORD: ${MYSQL_MCP_DB_150_*:?}` | 供 dbhub.toml 中 `${MCP_DB_150_*}` 插值（150 的 7 个 source） | 容器内变量名与 TOML 引用固定；口令只经 env 注入 |
+| `services.mysql.environment.MCP_DB_123_*` | `MCP_DB_123_HOST/USER/PASSWORD: ${MYSQL_MCP_DB_123_*:?}` | 供 dbhub.toml 中 `${MCP_DB_123_*}` 插值（123 的 7 个 source） | 123 HOST 必须是 LAN IP，不能写容器名 `mysql` |
+| `services.mysql.command` | `['--config', '/app/dbhub.toml']` | 只加载挂载的合并 TOML，`--config` 不与 `--dsn` 同用 | 保持显式加载 |
+| `services.mysql.ports` | `${MYSQL_MCP_BIND_IP:-127.0.0.1}:${MYSQL_MCP_PORT:-18084}:8080` | 仅发布 loopback 18084 到容器 8080（单端点服务两节点） | 旧 18085 不再使用；改绑内网 IP 需另批并配置 `DBHUB_ALLOWED_HOSTS` |
+| `services.mysql.volumes` | `./mysql/config/dbhub.toml` → `/app/dbhub.toml` 只读，`create_host_path:false` | 只读挂载合并配置，路径错误不自动建空目录 | 不按节点拆分文件或目录 |
+| `services.mysql.networks` | `[mysql-db]` | 接入 150 的 MySQL 外部网络（解析容器名 `mysql`），并借其出网 NAT 访问 123 LAN IP | 不要额外加入业务默认网络；跨节点依赖 123 既有 3306 暴露 |
+| `services.mysql.healthcheck` | 容器内 Node `fetch` `/healthz`，15s 间隔、5s 超时、10 次重试、15s 启动宽限 | 200 判定健康；用镜像自带 Node；source 为 `lazy`，数据库不可达时容器可能仍 healthy | 验收必须对两节点 source 实际 `execute_sql` 查询，不能只看 healthy |
+| `networks.mysql-db` | `external: true`，`name: ${MYSQL_MCP_DB_NETWORK:?}` | 引用 150 已存在的外部网络，本模块不创建/修改 | 网络不存在会启动失败 |
+| 后续 redis/mq 等服务 | — | 在 `services` 下追加独立服务并逐项注释 | 新服务独立端口/令牌/配置目录；确认网络与只读边界后追加 |
 
-## 5. MySQL 服务（`mysql`）专属
+## 5. `mysql` 服务与 `mysql/config/dbhub.toml`
 
 ### 5.1 `mysql/config/dbhub.toml` 逐项说明
 
-文件：[../mysql/config/dbhub.toml](../mysql/config/dbhub.toml)。口令与连接目标不写入本文件，全部经容器环境变量插值。
+文件：[../mysql/config/dbhub.toml](../mysql/config/dbhub.toml)。单文件包含 14 个 source（150 的 7 个、123 的 7 个）；口令与连接目标不写入本文件，全部经容器环境变量插值。150 与 123 各首个 source 在文件内有逐行注释。
 
 | 项 | 值/来源 | 作用与为什么 | 修改时注意 |
 | --- | --- | --- | --- |
-| `[[sources]].id` | 库名（如 `b_inspection_platform`） | source 唯一标识，进入工具名后缀与日志 | 改名会改变客户端工具名；字母/数字/下划线 |
-| `description` | 固定文本 | 给模型看的数据源说明，注明只读库 | 不放凭据或敏感连接信息 |
-| `type` | `mysql` | 数据库驱动类型 | 当前 DBHub 场景不使用其它类型 |
-| `host` / `port` | `${MCP_DB_HOST}` / `3306` | 目标 MySQL 地址与端口（容器网络内） | 与 `.env` 的 `MYSQL_MCP_DB_HOST` 一致 |
-| `database` | 与 `id` 同名 | 目标库名 | 与 id 保持一致，便于把工具名对应回库 |
-| `user` / `password` | `${MCP_DB_USER}` / `${MCP_DB_PASSWORD}` | 只读账号凭据（环境变量插值） | 禁止明文；账号不复用 root/应用账号 |
-| `connection_timeout` | `10` | 建连超时秒数 | 跨网络慢环境才调大 |
-| `query_timeout` | `30` | 单条查询最长执行秒数（MySQL 5.7 经 `max_execution_time` 生效） | 与客户端 `tool_timeout_sec` 的等待预期协调 |
-| `pool_max_connections` | `3` | 每 source 连接池上限 | 开发机多库共用小池，防止占满 MySQL 连接数 |
-| `lazy` | `true` | 惰性建连，首次调用该 source 工具时才连接 | 避免启动依赖每个库在线 |
-| `timezone` | `"+08:00"` | DATETIME 解释时区 | 与容器 `TZ=Asia/Shanghai` 一致，按实际数据样本核对 |
-| `[[tools]].name` | `execute_sql` 或 `search_objects` | 白名单工具；某 source 出现任意 `[[tools]]` 后只暴露列出的工具，因此二者必须成对列出 | 新增/删除工具须同步验收断言 |
-| `[[tools]].source` | 对应 `sources.id` | 工具所属 source | 必须与对应 source id 一致 |
-| `[[tools]].readonly` | `true` | DBHub 事务级只读护栏（非权限边界，兜底靠只读账号） | 不关闭；只读边界靠双层防护 |
+| `[[sources]].id` | `<db>_150` 或 `<db>_123` | source 唯一标识，进入工具名后缀与日志；同名库靠节点后缀区分 | 改 id 会改变客户端工具名；字母/数字/下划线 |
+| `description` | 固定文本（含 `on node 150/123`） | 给模型看的数据源说明，注明节点与只读 | 不放凭据；新增 source 沿用该格式 |
+| `type` | `mysql` | 数据库驱动类型 | 当前场景不使用其它类型 |
+| `host` | `${MCP_DB_150_HOST}` 或 `${MCP_DB_123_HOST}` | 150 取容器名 `mysql`；123 取 `.env` 的 LAN IP `192.168.1.123` | 与 `.env` 对应 `MYSQL_MCP_DB_<NODE>_HOST` 一致 |
+| `port` | `3306` | 两节点 MySQL 端口；123 依赖既有 `0.0.0.0:3306` 发布 | 目标端口变化需同步确认可暴露策略 |
+| `database` | 原库名（如 `c_iot`） | 目标库名；同节点 source id 由库名加后缀构成 | 与 `id` 的库名部分一致，便于对照 |
+| `user` / `password` | `${MCP_DB_150_USER}` / `${MCP_DB_150_PASSWORD}`；123 同理 | 各节点只读账号凭据（容器 env 插值） | 禁止明文；两节点账号口令分离 |
+| `connection_timeout` | `10` | 建连超时秒数；跨主机 123 可按实测调整 | 不要求启动时连接（lazy） |
+| `query_timeout` | `30` | 单条查询最长执行秒数（MySQL 5.7 经 `max_execution_time` 生效） | 与客户端 `tool_timeout_sec` 协调 |
+| `pool_max_connections` | `3` | 每 source 连接池上限 | 14 个 source 共用小池，防止占满 MySQL 连接数 |
+| `lazy` | `true` | 惰性建连，首次调用该 source 工具时才连接 | 启动不依赖每库在线 |
+| `timezone` | `"+08:00"` | DATETIME 解释时区 | 与容器 `TZ=Asia/Shanghai` 一致，按样本核对 |
+| `[[tools]].name` | `execute_sql` / `search_objects` | 工具白名单；某 source 出现任意 `[[tools]]` 后只暴露列出的工具，因此二者必须成对列出 | 新增/删除工具同步验收断言 |
+| `[[tools]].source` | 对应 source id（带节点后缀） | 工具所属 source | 必须与对应 source id 一致 |
+| `[[tools]].readonly` | `true` | DBHub 事务级只读护栏（非权限边界，兜底靠只读账号） | 不关闭 |
 | `[[tools]].max_rows` | `500` | 单次结果截断上限（超出标记 `truncated`） | 调整后按大结果构造查询复验 |
 
-多 source 命名规则：两个及以上 source 时，工具名带 `_<source_id>` 后缀（`execute_sql_<id>`、`search_objects_<id>`）。首个 source 的字段在文件内逐项注释，后续 source 只保留块标题注明归属库、字段含义相同。保留 `#` 注释，不要批量重排或抽公共片段破坏 TOML 结构。DBHub 支持 TOML 热重载，但增删 source/tools 结构后仍按本手册仅重建 `mysql` 并复验 `tools/list`。
+### 5.2 source 与工具清单
 
-### 5.2 当前数据源清单
+两个及以上 source 时，DBHub 给工具名追加 `_<source_id>` 后缀。当前 14 个 source → 28 个工具：
 
-按开发环境范围配置七个业务库，每个库一个 source：`b_algorithm_gateway`、`b_inspection_platform`、`c_iot`、`c_system`、`c_tag`、`nacos`、`wvp`。`mysql`、`performance_schema`、`sys` 等系统库不作为 source。
+| 节点 | 库 → source id（工具 `execute_sql_<id>` / `search_objects_<id>`） |
+| --- | --- |
+| 150 | `b_algorithm_gateway`→`b_algorithm_gateway_150`、`b_inspection_platform`→`b_inspection_platform_150`、`c_iot`→`c_iot_150`、`c_system`→`c_system_150`、`c_tag`→`c_tag_150`、`nacos`→`nacos_150`、`wvp`→`wvp_150` |
+| 123 | `b_detect`→`b_detect_123`、`c_iot`→`c_iot_123`、`c_system`→`c_system_123`、`c_tag`→`c_tag_123`、`f_uav_data_dispatch`→`f_uav_data_dispatch_123`、`nacos`→`nacos_123`、`wvp`→`wvp_123` |
 
-### 5.3 只读 MySQL 账号（唯一数据库变更，迁移时无需重建）
+同名库（`c_iot`、`c_system`、`c_tag`、`nacos`、`wvp`）在两个节点各有一个 source，分别暴露为 `_150` 与 `_123` 工具；`mysql`、`performance_schema`、`sys` 等系统库不作 source。保留 `#` 注释，不要批量重排或抽公共片段破坏 TOML 结构；DBHub 支持热重载，但增删 source/tools 结构后按本手册仅重建 `mysql` 并复验 `tools/list`。
 
-用 MySQL 管理员身份创建专用只读账号，只授予获批业务库的 `SELECT, SHOW VIEW`，并把来源地址限定为 MySQL 所在 Docker 网络子网（不匹配 `%`，如无法限制再说明原因）。开发环境已建账号为 `mcp_ro@172.12.5.%`；**从旧 `mysql-mcp` 迁移到 `mcp-hub` 时不改动账号、授权与口令**，新容器接入同一外部网络、来源网段不变。
+## 6. 只读 MySQL 账号（两个节点，唯一数据库变更）
 
-首次部署或新增库时的 SQL 形状（口令占位，实际值从 `.env` 读取且不输出）：
+两个节点各用独立专用只读账号，只授各自获批库的 `SELECT, SHOW VIEW`，来源限制为实际访问来源，不复用 root/管理员/应用账号。
+
+- 150：`mcp_ro@172.12.5.%`（MySQL 5.7.44，7 库，已存在；迁移不改账号、授权、口令或数据）。
+- 123：`mcp_ro@192.168.1.150`（MySQL 5.7.44，7 库；150 的 DBHub 容器出网经 NAT 后源地址为 `192.168.1.150`）。
+
+首次部署或接入新节点时的 SQL 形状（口令占位，实际值从 `.env` 对应 `MYSQL_MCP_DB_<NODE>_PASSWORD` 读取且不输出）：
 
 ~~~sql
-CREATE USER 'mcp_ro'@'172.12.5.%' IDENTIFIED BY '<from MYSQL_MCP_DB_PASSWORD>';
+-- 在 150 的 MySQL 管理员会话执行
+CREATE USER 'mcp_ro'@'172.12.5.%' IDENTIFIED BY '<from MYSQL_MCP_DB_150_PASSWORD>';
 GRANT SELECT, SHOW VIEW ON `b_algorithm_gateway`.* TO 'mcp_ro'@'172.12.5.%';
 GRANT SELECT, SHOW VIEW ON `b_inspection_platform`.* TO 'mcp_ro'@'172.12.5.%';
 GRANT SELECT, SHOW VIEW ON `c_iot`.* TO 'mcp_ro'@'172.12.5.%';
@@ -128,11 +139,25 @@ GRANT SELECT, SHOW VIEW ON `c_tag`.* TO 'mcp_ro'@'172.12.5.%';
 GRANT SELECT, SHOW VIEW ON `nacos`.* TO 'mcp_ro'@'172.12.5.%';
 GRANT SELECT, SHOW VIEW ON `wvp`.* TO 'mcp_ro'@'172.12.5.%';
 -- 回滚：DROP USER 'mcp_ro'@'172.12.5.%';
+
+-- 在 123 的 MySQL 管理员会话执行
+CREATE USER 'mcp_ro'@'192.168.1.150' IDENTIFIED BY '<from MYSQL_MCP_DB_123_PASSWORD>';
+GRANT SELECT, SHOW VIEW ON `b_detect`.* TO 'mcp_ro'@'192.168.1.150';
+GRANT SELECT, SHOW VIEW ON `c_iot`.* TO 'mcp_ro'@'192.168.1.150';
+GRANT SELECT, SHOW VIEW ON `c_system`.* TO 'mcp_ro'@'192.168.1.150';
+GRANT SELECT, SHOW VIEW ON `c_tag`.* TO 'mcp_ro'@'192.168.1.150';
+GRANT SELECT, SHOW VIEW ON `f_uav_data_dispatch`.* TO 'mcp_ro'@'192.168.1.150';
+GRANT SELECT, SHOW VIEW ON `nacos`.* TO 'mcp_ro'@'192.168.1.150';
+GRANT SELECT, SHOW VIEW ON `wvp`.* TO 'mcp_ro'@'192.168.1.150';
+-- 回滚：DROP USER 'mcp_ro'@'192.168.1.150';
 ~~~
 
-执行时通过 MySQL 容器内管理员环境变量认证（如 `docker exec -i mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'`），SQL 从标准输入传入；不要把管理员或新账号口令写进命令行参数、文档或对话。创建后核对 `SHOW GRANTS FOR 'mcp_ro'@'<subnet>'`，只应有目标库的 `SELECT, SHOW VIEW`（`GRANT USAGE ON *.*` 是默认空权限），没有 `FILE`、`PROCESS`、`SUPER` 等。新增/删除 source 时同步授权与 `.env`/TOML。
+- 执行时经对应节点 MySQL 容器内管理员环境变量认证（如 `docker exec -i mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'`），SQL 从标准输入传入；口令不打印、不写命令行参数或文档。
+- 核对 `SHOW GRANTS`：仅 7 库 `SELECT, SHOW VIEW` 与默认 `USAGE`，无全局权限、`FILE`、`PROCESS`、`SUPER`。
+- 123 账号来源只允许 `192.168.1.150`（不要放宽为 `%`）；若 150 的 LAN IP/出网 NAT 源或网络模式变化导致 `Access denied for user 'mcp_ro'@'...'`，先核实新源地址再经批准调整来源。
+- 不改 123 现有账号（root/admin）、不改任一 MySQL 的配置/数据/端口/网络、不重启 MySQL；123 既有 `character-set.cnf`/`observability.cnf` world-writable 告警与 3306 对外暴露属既有状态，本手册不处理。
 
-### 5.4 镜像准备
+### 6.4 镜像准备
 
 先用固定 tag 显式拉取，再以 `--pull never` 启动，避免运行中静默更新：
 
@@ -141,154 +166,99 @@ docker pull bytebase/dbhub:2.2.0
 docker image inspect bytebase/dbhub:2.2.0 --format '{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}'
 ~~~
 
-核对平台 `linux/amd64` 或 `linux/arm64` 与 image ID/RepoDigest；升级镜像前核对上游只读实现与配置字段，不用 `latest`。目标机直拉失败或网络受限时按 [SkyWalking 离线镜像传输说明](../../skywalking/docs/image-transfer.md) 的 `docker save/load` + sha256 校验处理（开发机 150 的 DBHub 2.2.0 即经离线导入，image ID `sha256:49c1af2b...`、`linux/amd64`，离线导入后 `RepoDigests` 为空属正常）。
+核对平台 `linux/amd64` 或 `linux/arm64` 与 image ID/RepoDigest；升级前核对上游只读实现与配置字段，不用 `latest`。目标机直拉失败或网络受限时按 [SkyWalking 离线镜像传输说明](../../skywalking/docs/image-transfer.md) 的 `docker save/load` + sha256 校验处理（开发机 150 的 DBHub 2.2.0 即经离线导入，image ID `sha256:49c1af2b...`、`linux/amd64`，离线导入后 `RepoDigests` 为空属正常）。
 
-### 5.5 首次部署
+## 7. 启动、迁移与执行记录
 
-1. 在目标机准备 `/home/data/mcp-hub/`，仅同步运行所需文件（`compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`；不含 `.env`、不部署 README/docs 与仓库根 `scripts/`）。如目录已有旧 `README.md` 等文档，先备份再移除。
-2. 在目标机生成 `.env`：
+### 7.1 当前迁移：双服务（mysql-150 + mysql-123）→ 单 `mysql` 服务承载双节点（2026-12-17 执行）
 
-~~~bash
-cd /home/data/mcp-hub
-umask 077
-cp .env.example .env
-# 按实际环境修改 .env（网络/主机/端口）；用 openssl rand -hex 32 分别生成
-# MYSQL_MCP_DB_PASSWORD 与 MYSQL_MCP_AUTH_TOKEN 并写入，不贴到命令历史、文档或会话。
-chmod 600 .env
-~~~
+适用前提：目标机当前为双服务布局（Compose 服务 `mysql-150`、`mysql-123`；容器 `mcp-hub-mysql-150-1`、`mcp-hub-mysql-123-1`；配置目录 `mysql-150/config/`、`mysql-123/config/`；`.env` 中 `MYSQL_150_MCP_*`、`MYSQL_123_MCP_*`；端口 18084、18085）。迁移后为单服务 `mysql`、单端口 18084、单令牌，两节点作为同一 DBHub 的 14 个 source（`_150`/`_123` 后缀）。不新建/修改任何 MySQL 账号（沿用 150 与 123 已有 `mcp_ro` 只读账号及口令），不改 MySQL 数据。
 
-   `.env` 至少包含 `COMPOSE_PROJECT_NAME=mcp-hub`、`MYSQL_MCP_IMAGE=bytebase/dbhub:2.2.0`、`MYSQL_MCP_BIND_IP=127.0.0.1`、`MYSQL_MCP_PORT=18084`、`MYSQL_MCP_DB_NETWORK`、`MYSQL_MCP_DB_HOST`、`MYSQL_MCP_DB_USER=mcp_ro`、`MYSQL_MCP_DB_PASSWORD`、`MYSQL_MCP_AUTH_TOKEN`。
-3. 若为全新环境：按 5.3 创建只读账号，按 5.4 准备镜像。
-4. 校验并定向启动 `mysql` 服务（记录其它容器基线后再启动）：
+1. 备份与记录基线：备份目标机 `/home/data/mcp-hub/` 的 `compose.yaml`、`.env.example`、`mysql-150/`、`mysql-123/` 与 `.env` 到部署目录之外的备份位置（目录 0700、`.env` 0600）；记录全容器 ID/StartedAt/image 基线。
+2. 150 转换 `.env`（0600，不打印值），旧双服务变量映射：
+   - `MYSQL_150_MCP_IMAGE`→`MYSQL_MCP_IMAGE`、`MYSQL_150_MCP_MEMORY_LIMIT`→`MYSQL_MCP_MEMORY_LIMIT`、`MYSQL_150_MCP_BIND_IP`→`MYSQL_MCP_BIND_IP`、`MYSQL_150_MCP_PORT`→`MYSQL_MCP_PORT`、`MYSQL_150_MCP_DB_NETWORK`→`MYSQL_MCP_DB_NETWORK`、`MYSQL_150_MCP_AUTH_TOKEN`→`MYSQL_MCP_AUTH_TOKEN`（令牌沿用原值）、`MYSQL_150_MCP_DB_HOST/USER/PASSWORD`→`MYSQL_MCP_DB_150_HOST/USER/PASSWORD`
+   - `MYSQL_123_MCP_DB_HOST/USER/PASSWORD`→`MYSQL_MCP_DB_123_HOST/USER/PASSWORD`
+   - 移除不再使用的 `MYSQL_123_MCP_IMAGE/MEMORY_LIMIT/BIND_IP/PORT/AUTH_TOKEN`（单服务只保留一个镜像/端口/令牌；123 令牌不再使用）
+   - `COMPOSE_PROJECT_NAME=mcp-hub` 不变
+3. 同步运行文件到 `/home/data/mcp-hub/`：`compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`（14 source 合并配置）；移除旧 `mysql-150/`、`mysql-123/` 目录；不部署 README 与 `docs/`。
+4. 停止并移除旧容器 `mcp-hub-mysql-150-1` 与 `mcp-hub-mysql-123-1`；确认 18084 空闲（18085 不再使用；可移除不再被使用的 `mcp-hub_default` 网络），执行：
 
 ~~~bash
 cd /home/data/mcp-hub
 docker compose --env-file .env -f compose.yaml config --quiet
 docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wait --wait-timeout 90 mysql
-docker compose --env-file .env -f compose.yaml ps
+docker compose --env-file .env -f compose.yaml ps mysql
 ~~~
 
-### 5.6 从旧 `mysql-mcp` 模块迁移
+5. 按第 9 节验收并对比基线：只允许新增 `mcp-hub-mysql-1`、旧 mcp-hub 容器消失；其它容器（含 150/123 MySQL）ID/StartedAt 未变；把脱敏结果追加到 `docs/verification.md`。
+6. 迁移回滚：停删新 `mcp-hub-mysql-1`，恢复备份的 `compose.yaml`、`mysql-150/`、`mysql-123/`、旧 `.env` 到 `/home/data/mcp-hub/`，用旧文件执行 `docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wait --wait-timeout 90 mysql-150 mysql-123`；保留新文件现场待排查，不自动删除任何 MySQL 数据或账号。
 
-适用前提：目标机旧部署为 `/home/data/mcp-hub/mysql-mcp/`（旧 Compose project `mysql-mcp`、容器 `mysql-mcp-dbhub-1`、`.env` 内为旧变量名）。迁移只换编排形态与容器名，MCP URL（`127.0.0.1:18084/mcp`）、令牌值、只读账号与口令全部保持不变，客户端无需改动；预计只是治理侧秒级重建窗口。操作前确认已获部署授权。
+### 7.2 首次部署（全新环境参考）
 
-1. 备份与记录基线：把 `/home/data/mcp-hub/mysql-mcp/` 全目录与 `/home/data/mcp-hub/README.md`（如存在）复制到部署目录之外的备份位置（含 `.env`，备份权限 0600）；记录当前全容器 ID/StartedAt/image 基线。后续若无法一次完成，可用该备份回退。
-2. 停并移除旧 project：在旧目录执行 `docker compose --env-file .env -f compose.yaml down`；确认旧容器已消失、`127.0.0.1:18084` 已无监听（`ss -ltn`），不要对 MySQL、业务或观测容器做任何操作。
-3. 清理旧模块目录：`/home/data/mcp-hub/mysql-mcp/` 移出或删除（已有备份），旧 `README.md` 清单位于备份中、不保留在部署根。
-4. 同步新文件到 `/home/data/mcp-hub/`：`compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`（不含 `.env`，不部署 README.md、README.local.md 或 `docs/`）。
-5. 生成新 `.env`（从模板复制、`0600`），把旧 `.env` 的值按前缀重命名迁入。映射固定如下，值不打印：
+1. 准备 `/home/data/mcp-hub/`，只同步运行文件（见第 2 节）。2. 复制 `.env.example` 为 `.env` 并设 0600，按第 3 节填值（随机凭据在目标机生成，不打印；两节点口令各自独立）。3. 按第 6 节在 150 与 123 分别建只读账号（如不存在）。4. 按 6.4 准备镜像。5. `config --quiet` 后 `up -d --no-deps --pull never --wait --wait-timeout 90 mysql`，按第 9 节验收。
 
-| 旧变量（`mysql-mcp/.env`） | 新变量（`mcp-hub/.env`） | 说明 |
-| --- | --- | --- |
-| `COMPOSE_PROJECT_NAME=mysql-mcp` | `COMPOSE_PROJECT_NAME=mcp-hub` | 不沿用旧值，固定改新 project 名 |
-| `DBHUB_IMAGE` | `MYSQL_MCP_IMAGE` | 同值沿用 |
-| `DBHUB_MEMORY_LIMIT` | `MYSQL_MCP_MEMORY_LIMIT` | 同值沿用 |
-| `MCP_BIND_IP` | `MYSQL_MCP_BIND_IP` | 同值沿用 |
-| `MCP_PORT` | `MYSQL_MCP_PORT` | 同值沿用（开发机为 18084） |
-| `MCP_DB_NETWORK` | `MYSQL_MCP_DB_NETWORK` | 同值沿用 |
-| `MCP_DB_HOST` | `MYSQL_MCP_DB_HOST` | 同值沿用 |
-| `MCP_DB_USER` | `MYSQL_MCP_DB_USER` | 同值沿用 |
-| `MCP_DB_PASSWORD` | `MYSQL_MCP_DB_PASSWORD` | 同值沿用（勿打印） |
-| `DBHUB_AUTH_TOKEN` | `MYSQL_MCP_AUTH_TOKEN` | 同值沿用（客户端令牌不变） |
+### 7.3 后续新增数据库、节点或中间件时的改动清单
 
-   安全迁移脚本形状（从备份中的旧 `.env` 读取，先 `cp .env.example .env && chmod 600 .env`；只输出缺失键名，不输出任何值；`old` 路径按备份位置替换）：
+- 新增数据库（同一节点）：`mysql/config/dbhub.toml` 加 `<db>_<node>` source 与两条只读 tools；目标 MySQL 补授该库 `SELECT, SHOW VIEW`；更新 README/部署手册库清单、`docs/access.md` 工具示例、`scripts/mcp-hub.test.mjs` 的 expected 列表；150 `compose config --quiet` 后仅重建 `mysql` 并复验 `tools/list` 与只读边界。
+- 新增 MySQL 节点：在目标节点建只读账号并限制来源为 150 出网地址（只授获批库 `SELECT, SHOW VIEW`，不改其它账号/配置）；`.env.example`/`.env` 加 `MYSQL_MCP_DB_<NODE>_HOST/USER/PASSWORD`；`compose.yaml` 的 `mysql.environment` 加 `MCP_DB_<NODE>_*` 映射；`mysql/config/dbhub.toml` 加该节点各库 source（id 后缀 `_<node>`）；更新 README 登记表/库清单、部署手册（节点清单、账号 SQL、验收）、接入文档与客户端文档、`AGENTS.md`/根 `README.md` 节点描述、测试断言；150 仅重建 `mysql`；仍为单端点 `mysql`、单令牌，新节点通过工具名 `_<node>` 后缀区分。回滚恢复备份并重建 `mysql`，按批准 `DROP USER`。
+- 新增中间件服务（redis/mq）：按独立服务追加 `compose` service、`.env` 前缀变量、按需配置目录、部署手册专节、接入端点表/客户端文档与测试；不预建占位服务或空目录。
+- 上线/下线任一 source 后：同步 README 登记表、部署手册清单、`docs/access.md` 工具说明与测试；在 150 只重建 `mysql`，不 `down` 整个 hub。
 
-~~~bash
-cd /home/data/mcp-hub
-umask 077 && cp .env.example .env && chmod 600 .env
-python3 - <<'PY'
-import os, pathlib
-old = pathlib.Path('<备份目录>/mysql-mcp/.env')
-new = pathlib.Path('/home/data/mcp-hub/.env')
-rename = {
-    'DBHUB_IMAGE': 'MYSQL_MCP_IMAGE', 'DBHUB_MEMORY_LIMIT': 'MYSQL_MCP_MEMORY_LIMIT',
-    'MCP_BIND_IP': 'MYSQL_MCP_BIND_IP', 'MCP_PORT': 'MYSQL_MCP_PORT',
-    'MCP_DB_NETWORK': 'MYSQL_MCP_DB_NETWORK', 'MCP_DB_HOST': 'MYSQL_MCP_DB_HOST',
-    'MCP_DB_USER': 'MYSQL_MCP_DB_USER', 'MCP_DB_PASSWORD': 'MYSQL_MCP_DB_PASSWORD',
-    'DBHUB_AUTH_TOKEN': 'MYSQL_MCP_AUTH_TOKEN',
-}
-vals = dict(line.split('=', 1) for line in old.read_text().splitlines()
-            if '=' in line and not line.lstrip().startswith('#'))
-text = new.read_text()
-for src, dst in rename.items():
-    value = vals.get(src, '').strip()
-    if not value:
-        raise SystemExit(f'{src}: empty')
-    if not any(l.startswith(dst + '=') for l in text.splitlines()):
-        raise SystemExit(f'{dst}: missing in .env.example')
-    text = '\n'.join(f'{dst}={value}' if l.startswith(dst + '=') else l for l in text.splitlines()) + '\n'
-new.write_text(text)
-os.chmod(new, 0o600)
-PY
-~~~
+### 7.4 日常更新
 
-   脚本不迁移 `COMPOSE_PROJECT_NAME` 旧值（模板已为 `mcp-hub`）；执行后只核对键名齐全与非空，不要 `cat`/`echo` 值。
-6. 校验并仅启动 `mysql`：
+改本地仓库 → 静态校验 → 备份目标机对应文件与 `.env` → 同步运行文件 → `docker compose --env-file .env -f compose.yaml config --quiet` → 仅重建 `mysql`（`up -d --no-deps --pull never --wait --wait-timeout 90 mysql`）。`.env` 与 compose 环境变化需重建容器，TOML 热重载但结构调整后也应重建并复验 `tools/list`。不同步仓库根 `scripts/`、`docs/verification.md`；目标机不部署 README、`docs/`。
 
-~~~bash
-cd /home/data/mcp-hub
-docker compose --env-file .env -f compose.yaml config --quiet
-docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wait --wait-timeout 90 mysql
-docker compose --env-file .env -f compose.yaml ps
-~~~
-
-7. 按第 7 节验收并对比容器基线；新容器名为 `mcp-hub-mysql-1`，只允许它新增，MySQL、业务与观测容器 ID/StartedAt 不变。成功后若旧备份无需保留，按常规备份清理策略处理，不自动删除。
-
-迁移回滚：在 `/home/data/mcp-hub/` 执行 `docker compose --env-file .env -f compose.yaml down`（仅新 hub）；恢复备份的旧 `/home/data/mcp-hub/mysql-mcp/` 与旧 `README.md`，在新旧目录互不混用 .env 的前提下于旧目录 `docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wait mysql`，按第 7 节复验。新目录保留现场待排查，不自动删除。
-
-### 5.7 日常更新
-
-- 配置更新：先改本地仓库并跑静态校验，备份目标机 `compose.yaml`、`mysql/config/dbhub.toml`、`.env`；同步后 `docker compose --env-file .env -f compose.yaml config --quiet`，再仅重建 `mysql`：`up -d --no-deps --pull never --wait --wait-timeout 90 mysql`。TOML 支持热重载，但 `.env` 与 compose 环境变化需重建容器；不改 `compose.yaml` 结构时仅重建单服务即可，不 `down` 整个 hub。
-- 目标机上运行所需文件（`compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`）与仓库同名文件保持 SHA256 一致；目标机不部署 README、`docs/` 与仓库根 `scripts/`。
-
-## 6. 定向运维命令（统一 hub 后的常用命令）
+## 8. 定向运维命令
 
 ~~~bash
 cd /home/data/mcp-hub
 # 只校验配置，不启动容器
 docker compose --env-file .env -f compose.yaml config --quiet
-# 只启动/重建一个服务（新增或迁移服务时也用这个，不用全量 up）
+# 只启动/重建 mysql 服务（不做整个 hub 的 down）
 docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wait --wait-timeout 90 mysql
-# 查看某服务状态与日志（只看最近日志，避免输出过多）
+# 查看状态与最近日志（避免输出过多）
 docker compose --env-file .env -f compose.yaml ps mysql
 docker compose --env-file .env -f compose.yaml logs --tail 100 mysql
-# 只重启或停止单个服务
+# 只重启/停止 mysql 服务
 docker compose --env-file .env -f compose.yaml restart mysql
 docker compose --env-file .env -f compose.yaml stop mysql
 ~~~
 
-`docker compose --env-file .env -f compose.yaml down` 会停整个 `mcp-hub` project；日常单服务维护不要使用它，避免连带影响后续接入的 redis、mq。任何服务操作前记录其它容器 ID/StartedAt/image 基线，操作后对比只允许目标服务变化；不重启 MySQL、不改业务 Compose、不动其它容器。
+`docker compose --env-file .env -f compose.yaml down` 会停整个 `mcp-hub` project；日常维护不要使用它。操作前记录其它容器 ID/StartedAt/image 基线，操作后对比只允许目标服务变化；不重启 MySQL、不改业务 Compose、不动其它容器。
 
-## 7. 验收清单
+## 9. 验收清单
 
 | 项目 | 必填结果与边界 |
 | --- | --- |
-| 静态/一致性 | `npm test` 通过；目标机与本地 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml` SHA256 一致，且目标机无 README 或 `docs/` 文档文件；`.env` 权限 0600 |
-| 镜像/运行 | 固定 tag 的镜像 ID/平台与预期一致；`mcp-hub-mysql-1` running/healthy、重启次数 0（迁移或更新前记录基线） |
-| 端口/隔离 | 宿主机只发布 `127.0.0.1:18084`（或 `.env` 指定端口）；MySQL、业务与观测容器 ID/StartedAt 未变；MySQL 端口/配置/数据未变 |
-| 鉴权 | `/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 为 401；正确令牌 `initialize`、`tools/list` 成功 |
-| 工具 | 14 个工具（7 个库各 `execute_sql_<id>`、`search_objects_<id>`）；`search_objects` 与受限 `SELECT` 成功，只输出聚合/截断结果 |
-| 只读边界 | `SHOW GRANTS` 仅见业务库 `SELECT, SHOW VIEW`；直接以只读账号写被 MySQL 拒绝；经 `execute_sql` 提交写/DDL 被拒绝；`max_rows`、`query_timeout`、时区按样本验证 |
-| 本机接入 | 经 SSH 隧道做 HTTP MCP smoke（见 [接入公共入口](access.md)）；未授权不修改全局客户端配置 |
+| 静态/一致性 | `npm test` 通过；目标机与本地 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml` SHA256 一致，且目标机无 README 或 `docs/` 文档文件；`.env` 权限 0600 且全部变量非空 |
+| 镜像/运行 | 仅 `mcp-hub-mysql-1` running/healthy、重启次数 0；镜像 ID/平台与预期一致 |
+| 端口/网络 | 宿主机仅发布 `127.0.0.1:18084->8080`；容器只接入 `mysql-db`（150 MySQL 外部网络）；旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 与 18085 已不存在 |
+| 隔离/基线 | 150 MySQL、123 MySQL、业务与观测容器 ID/StartedAt 未变；目标 MySQL 端口/配置/数据未变；只读账号授权与预期一致 |
+| 鉴权 | `/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 为 401；正确令牌 `initialize`、`tools/list` 成功并返回 28 个工具 |
+| 工具与节点区分 | 工具 id 覆盖两节点各 7 库：`_150`（`b_algorithm_gateway`、`b_inspection_platform`、`c_iot`、`c_system`、`c_tag`、`nacos`、`wvp`）与 `_123`（`b_detect`、`c_iot`、`c_system`、`c_tag`、`f_uav_data_dispatch`、`nacos`、`wvp`）；每个 id 均有 `execute_sql_` 与 `search_objects_` |
+| 只读边界（逐节点） | `SHOW GRANTS` 各自仅 7 库 `SELECT, SHOW VIEW`；`execute_sql_b_inspection_platform_150` 与 `execute_sql_b_detect_123` 执行 `SELECT 1` 成功；两边提交写/DDL 均被拒绝（`READONLY_VIOLATION`）；`max_rows`、`query_timeout`、时区按样本验证 |
+| 本机接入 | 经一条 SSH 隧道转发 18084 做 HTTP smoke（见 [接入公共入口](access.md)）；未授权不修改全局客户端配置 |
 | 结论 | 逐项标注 passed / failed / not executed，未决项与最小下一步单列 |
 
-## 8. 常见故障
+## 10. 常见故障
 
 | 现象 | 原因与处理 |
 | --- | --- |
-| `config` 报某变量必填缺失 | `.env` 缺少 `MYSQL_MCP_*` 变量或拼写错；模板与第 3 节名称必须一致，`:?` 会拒绝空值。 |
-| 启动报端口已被占用 | 目标机 18084 被占（或迁移时旧容器未移除/其它服务用了同端口）。先 `docker ps` 与 `ss -ltn` 确认，迁移时完成旧 project `down`，不要停其它服务。 |
-| `mysql` 容器启动失败、网络不存在 | `MYSQL_MCP_DB_NETWORK` 对应的外部网络不存在或名字拼错；本模块不创建网络。 |
-| 镜像拉取失败/卡住 | 直拉 Docker Hub/镜像站超时或停滞；按 5.4 离线导入，不换 `latest`。 |
-| 经隧道访问报 403 / DNS rebinding | 服务只绑远端 loopback 时用 `127.0.0.1` 访问；若改绑内网 IP 或别名，需显式配置 `DBHUB_ALLOWED_HOSTS`，不要用 `*` 关闭保护。 |
-| 改了 `.env` 但服务行为没变 | `.env` 通过启动环境注入，必须仅重建对应服务；`docker compose` 命令要带 `--env-file .env -f compose.yaml` 并在部署目录执行。 |
+| `config` 报某变量必填缺失 | `.env` 缺少 `MYSQL_MCP_*` / `MYSQL_MCP_DB_<NODE>_*` 变量或拼写错；名称必须与第 3 节一致，`:?` 会拒绝空值。 |
+| 启动报 18084 已被占用 | 端口被占；迁移时常见原因是旧 `mcp-hub-mysql-150-1` 未移除。核实 `docker ps` 与 `ss -ltn` 后移除旧容器，不要停其它服务。 |
+| 启动失败、网络不存在 | `MYSQL_MCP_DB_NETWORK` 对应外部网络不存在或名字拼错；本模块不创建网络。 |
+| 容器 healthy 但某个节点查询失败 | `lazy = true` 时健康只看 `/healthz`，数据库错误在工具调用时暴露：检查该 source 的 host/账号/网络（150 看容器名 `mysql` 与外部网络；123 看 150→`192.168.1.123:3306` 可达、123 的 3306 发布是否仍在、`MYSQL_MCP_DB_123_HOST` 是否为 LAN IP）。 |
+| 123 报 `Access denied for user 'mcp_ro'@'...'` | 150 容器出网源地址与授权 host 不一致（当前为 `192.168.1.150`）；先核实实际来源与 `SHOW GRANTS`，经批准调整来源，不放宽为 `%`；同时确认密码一致。 |
+| 经隧道 403 / DNS rebinding | 服务只绑远端 loopback 时本机 URL 用 `127.0.0.1`；改绑内网 IP 或别名时需显式配置 `DBHUB_ALLOWED_HOSTS`，不要用 `*` 关闭保护。 |
+| 改了 `.env` 但服务行为没变 | 环境变量在容器启动时注入，必须仅重建 `mysql`；命令要带 `--env-file .env -f compose.yaml` 并在部署目录执行。 |
 | TOML 改了未生效 | DBHub 支持热重载但改后建议仅重建 `mysql` 并复验 `tools/list`；确认挂载源是 `./mysql/config/dbhub.toml`。 |
-| 迁移后仍是个旧容器/端口冲突 | 旧 project `down` 未执行或未清干净；核对 `docker ps -a` 没有 `mysql-mcp-dbhub-1`，再启动 `mcp-hub-mysql-1`。 |
-| 验收不通过 | 记录容器/配置/日志证据，停止扩大修改；先回退本模块（第 5.6 节或第 9 节），不通过重启 MySQL 或业务服务掩盖。 |
+| 迁移后仍是旧容器/端口冲突/出现旧 18085 | 旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 未清理；移除旧容器并确认 compose 只定义 `mysql` 服务。 |
+| 验收不通过 | 记录容器/配置/日志证据，停止扩大修改；按 7.1 回滚；不通过重启 MySQL 或业务服务掩盖。 |
 
-## 9. 停止与回滚
+## 11. 停止与回滚
 
+- 停止服务：`docker compose --env-file .env -f compose.yaml stop mysql`（或 `rm -sf mysql` 移除容器）；不要对日常维护执行整个 hub `down`。
 - 停止整个 hub：在 `/home/data/mcp-hub/` 执行 `docker compose --env-file .env -f compose.yaml down`；不执行 `down -v`、不删 MySQL 数据与业务容器。
 - 单服务回滚：恢复本次备份的 `compose.yaml`、`mysql/config/dbhub.toml` 与 `.env`，仅重建 `mysql`。
-- 完全撤销：`compose down` 后按需 `DROP USER 'mcp_ro'@'<subnet>';` 并移除本机令牌文件；保留 MySQL 数据与业务容器。
-- 限制与边界：DBHub 只读模式与 MySQL 账号权限都不覆盖字段级脱敏；共享令牌没有按用户审计；默认仅 loopback + SSH 隧道、未配置 HTTPS；不要把服务暴露到不可信网络或生产库。
+- 撤销某节点 source：移除该节点 source 与 `_<node>` 环境变量/映射、重建 `mysql`；在目标节点按批准 `DROP USER`；保留其它节点 source 与 MySQL 数据、其它容器。
+- 限制与边界：单 Bearer 令牌覆盖全部 source，没有按节点/用户的细粒度授权；DBHub 只读模式与 MySQL 账号权限都不覆盖字段级脱敏；默认仅 loopback + SSH 隧道、未配置 HTTPS；不要把服务暴露到不可信网络或生产库。

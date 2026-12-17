@@ -1,8 +1,8 @@
 # tu-observability-stack
 
-可观测性部署工程，按能力独立维护版本、配置、部署和回滚。当前提供 [SkyWalking + BanyanDB](skywalking/README.md) 与 [MCP Hub（本地 AI 只读 MCP 统一编排，当前含 MySQL）](mcp-hub/README.md)；EFK、指标栈在实际接入时新增模块，不预建空目录。
+可观测性部署工程，按能力独立维护版本、配置、部署和回滚。当前提供 [SkyWalking + BanyanDB](skywalking/README.md) 与 [MCP Hub（本地 AI 只读 MCP 统一编排，当前含 MySQL 节点 150、123）](mcp-hub/README.md)；EFK、指标栈在实际接入时新增模块，不预建空目录。
 
-新机器部署或让 AI 接续部署时，SkyWalking 从 [SkyWalking 部署手册](skywalking/DEPLOYMENT.md) 开始，MCP Hub 从 [MCP Hub 部署手册](mcp-hub/docs/deployment.md) 开始；两个入口均包含逐步完成条件，SkyWalking 另有离线镜像分支。MCP Hub 在开发环境部署到 `/home/data/mcp-hub/`，用一个 Compose project 统一管理 `mysql` 及后续 redis、mq 等只读 MCP 服务。
+新机器部署或让 AI 接续部署时，SkyWalking 从 [SkyWalking 部署手册](skywalking/DEPLOYMENT.md) 开始，MCP Hub 从 [MCP Hub 部署手册](mcp-hub/docs/deployment.md) 开始；两个入口均包含逐步完成条件，SkyWalking 另有离线镜像分支。MCP Hub 在开发环境部署到 `/home/data/mcp-hub/`（150），用一个 Compose project 统一管理：当前 `mysql` 为单 DBHub 容器同时承载 150、123 两个 MySQL 节点（工具名以 `_150`/`_123` 后缀区分），后续 redis、mq 等按模块追加。
 
 先了解组件关系和操作顺序，可阅读 [SkyWalking 接入图与分步讲解](skywalking/docs/deployment-walkthrough.md)。
 

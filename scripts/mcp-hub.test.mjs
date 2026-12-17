@@ -12,8 +12,14 @@ const template = join(moduleDir, '.env.example');
 const composeFile = join(moduleDir, 'compose.yaml');
 const configFile = join(moduleDir, 'mysql/config/dbhub.toml');
 const defaults = parseEnv(readFileSync(template, 'utf8'));
-const testEnv = { MYSQL_MCP_AUTH_TOKEN: 'static-validation-token', MYSQL_MCP_DB_PASSWORD: 'static-validation-password' };
-const expectedDatabases = ['b_algorithm_gateway', 'b_inspection_platform', 'c_iot', 'c_system', 'c_tag', 'nacos', 'wvp'];
+const testEnv = {
+  MYSQL_MCP_AUTH_TOKEN: 'static-validation-token',
+  MYSQL_MCP_DB_150_PASSWORD: 'static-validation-password-150',
+  MYSQL_MCP_DB_123_PASSWORD: 'static-validation-password-123',
+};
+const expected150 = ['b_algorithm_gateway', 'b_inspection_platform', 'c_iot', 'c_system', 'c_tag', 'nacos', 'wvp'];
+const expected123 = ['b_detect', 'c_iot', 'c_system', 'c_tag', 'f_uav_data_dispatch', 'nacos', 'wvp'];
+const expectedIds = [...expected150.map(db => db + '_150'), ...expected123.map(db => db + '_123')];
 
 /** 仅运行 Compose config，不访问 Docker daemon 或创建容器。 */
 function config(overrides = {}) {
@@ -34,7 +40,7 @@ function rendered(overrides = {}) {
   return JSON.parse(result.stdout);
 }
 
-test('统一 Compose project 只渲染 mysql 服务并默认仅发布 loopback 端口', () => {
+test('单 DBHub 服务 mysql 承载两个节点：仅 loopback 18084、外部网络与容器内变量映射', () => {
   const model = rendered();
   assert.equal(model.name, 'mcp-hub');
   assert.deepEqual(Object.keys(model.services), ['mysql']);
@@ -64,17 +70,27 @@ test('统一 Compose project 只渲染 mysql 服务并默认仅发布 loopback �
   assert.equal(service.environment.DBHUB_HOST, '0.0.0.0');
   assert.equal(service.environment.TZ, 'Asia/Shanghai');
   assert.equal(service.environment.DBHUB_AUTH_TOKEN, testEnv.MYSQL_MCP_AUTH_TOKEN);
-  assert.equal(service.environment.MCP_DB_PASSWORD, testEnv.MYSQL_MCP_DB_PASSWORD);
-  assert.equal(service.environment.MCP_DB_HOST, defaults.MYSQL_MCP_DB_HOST);
-  assert.equal(service.environment.MCP_DB_USER, defaults.MYSQL_MCP_DB_USER);
+  assert.equal(service.environment.MCP_DB_150_HOST, defaults.MYSQL_MCP_DB_150_HOST);
+  assert.equal(service.environment.MCP_DB_150_USER, defaults.MYSQL_MCP_DB_150_USER);
+  assert.equal(service.environment.MCP_DB_150_PASSWORD, testEnv.MYSQL_MCP_DB_150_PASSWORD);
+  assert.equal(service.environment.MCP_DB_123_HOST, defaults.MYSQL_MCP_DB_123_HOST);
+  assert.equal(service.environment.MCP_DB_123_HOST, '192.168.1.123');
+  assert.equal(service.environment.MCP_DB_123_USER, defaults.MYSQL_MCP_DB_123_USER);
+  assert.equal(service.environment.MCP_DB_123_PASSWORD, testEnv.MYSQL_MCP_DB_123_PASSWORD);
 });
 
-test('环境模板不含真实凭据、固定镜像版本，变量按服务前缀命名并逐项注释', () => {
+test('环境模板不含真实凭据、固定镜像版本，变量按 MYSQL_MCP_* 与节点凭据分块并逐项注释', () => {
   assert.equal(defaults.COMPOSE_PROJECT_NAME, 'mcp-hub');
   assert.equal(defaults.MYSQL_MCP_IMAGE, 'bytebase/dbhub:2.2.0');
-  assert.equal(defaults.MYSQL_MCP_DB_PASSWORD, '');
-  assert.equal(defaults.MYSQL_MCP_AUTH_TOKEN, '');
+  for (const key of ['MYSQL_MCP_AUTH_TOKEN', 'MYSQL_MCP_DB_150_PASSWORD', 'MYSQL_MCP_DB_123_PASSWORD']) {
+    assert.equal(defaults[key], '', key);
+  }
   assert.equal(defaults.MYSQL_MCP_BIND_IP, '127.0.0.1');
+  assert.equal(defaults.MYSQL_MCP_PORT, '18084');
+  assert.equal(defaults.MYSQL_MCP_DB_150_HOST, 'mysql');
+  assert.equal(defaults.MYSQL_MCP_DB_123_HOST, '192.168.1.123');
+  assert.ok('MYSQL_MCP_DB_NETWORK' in defaults);
+  assert.ok(!Object.keys(defaults).some(key => key.startsWith('MYSQL_150_') || key.startsWith('MYSQL_123_')));
   for (const key of Object.keys(defaults)) {
     assert.ok(key === 'COMPOSE_PROJECT_NAME' || key.startsWith('MYSQL_MCP_'), key);
   }
@@ -88,69 +104,92 @@ test('环境模板不含真实凭据、固定镜像版本，变量按服务前�
   }
 });
 
-test('缺少必填变量或业务网络时拒绝渲染', () => {
-  for (const key of ['MYSQL_MCP_IMAGE', 'MYSQL_MCP_AUTH_TOKEN', 'MYSQL_MCP_DB_HOST', 'MYSQL_MCP_DB_USER', 'MYSQL_MCP_DB_PASSWORD', 'MYSQL_MCP_DB_NETWORK']) {
+test('缺少任一必填变量时拒绝渲染', () => {
+  const required = [
+    'MYSQL_MCP_IMAGE', 'MYSQL_MCP_AUTH_TOKEN', 'MYSQL_MCP_DB_NETWORK',
+    'MYSQL_MCP_DB_150_HOST', 'MYSQL_MCP_DB_150_USER', 'MYSQL_MCP_DB_150_PASSWORD',
+    'MYSQL_MCP_DB_123_HOST', 'MYSQL_MCP_DB_123_USER', 'MYSQL_MCP_DB_123_PASSWORD',
+  ];
+  for (const key of required) {
     const result = config({ [key]: '' });
     assert.notEqual(result.status, 0, key);
     assert.ok(result.stderr.includes(key), key);
   }
 });
 
-test('外部环境可覆盖绑定地址、端口和资源上限', () => {
-  const model = rendered({ MYSQL_MCP_BIND_IP: '192.0.2.10', MYSQL_MCP_PORT: '19083', MYSQL_MCP_MEMORY_LIMIT: '512m' });
+test('外部环境可覆盖单服务绑定地址、端口和内存上限', () => {
+  const model = rendered({ MYSQL_MCP_BIND_IP: '192.0.2.10', MYSQL_MCP_PORT: '19084', MYSQL_MCP_MEMORY_LIMIT: '512m' });
   const [port] = model.services.mysql.ports;
   assert.equal(port.host_ip, '192.0.2.10');
-  assert.equal(port.published, '19083');
+  assert.equal(port.published, '19084');
   assert.equal(port.target, 8080);
   assert.ok(model.services.mysql.mem_limit >= 512 * 1024 * 1024);
 });
 
-test('TOML 为每个业务库配置只读 execute_sql 与 search_objects，且不含明文口令', () => {
+function assertReadonlyToml() {
   const toml = readFileSync(configFile, 'utf8');
   const ids = [...toml.matchAll(/^id = "([^"]+)"$/gm)].map(match => match[1]);
-  assert.deepEqual(ids.sort(), expectedDatabases.slice().sort());
-  assert.equal((toml.match(/^\[\[sources\]\]$/gm) ?? []).length, expectedDatabases.length);
-  assert.equal((toml.match(/^\[\[tools\]\]$/gm) ?? []).length, expectedDatabases.length * 2);
-  assert.equal((toml.match(/^readonly = true$/gm) ?? []).length, expectedDatabases.length);
-  assert.equal((toml.match(/^max_rows = 500$/gm) ?? []).length, expectedDatabases.length);
-  assert.equal((toml.match(/^name = "search_objects"$/gm) ?? []).length, expectedDatabases.length);
-  assert.equal((toml.match(/^timezone = "\+08:00"$/gm) ?? []).length, expectedDatabases.length);
+  assert.deepEqual(ids.slice().sort(), expectedIds.slice().sort());
+  assert.equal((toml.match(/^\[\[sources\]\]$/gm) ?? []).length, 14);
+  assert.equal((toml.match(/^\[\[tools\]\]$/gm) ?? []).length, 28);
+  assert.equal((toml.match(/^readonly = true$/gm) ?? []).length, 14);
+  assert.equal((toml.match(/^max_rows = 500$/gm) ?? []).length, 14);
+  assert.equal((toml.match(/^name = "search_objects"$/gm) ?? []).length, 14);
+  assert.equal((toml.match(/^timezone = "\+08:00"$/gm) ?? []).length, 14);
   const passwords = [...toml.matchAll(/^password = "(.*)"$/gm)].map(match => match[1]);
-  assert.equal(passwords.length, expectedDatabases.length);
-  for (const value of passwords) assert.equal(value, '${MCP_DB_PASSWORD}');
-  const users = [...toml.matchAll(/^user = "(.*)"$/gm)].map(match => match[1]);
-  assert.equal(users.length, expectedDatabases.length);
-  for (const value of users) assert.equal(value, '${MCP_DB_USER}');
-  const hosts = [...toml.matchAll(/^host = "(.*)"$/gm)].map(match => match[1]);
-  assert.equal(hosts.length, expectedDatabases.length);
-  for (const value of hosts) assert.equal(value, '${MCP_DB_HOST}');
-  for (const database of expectedDatabases) {
-    assert.equal((toml.match(new RegExp('^source = "' + database + '"$', 'gm')) ?? []).length, 2, database);
+  assert.equal(passwords.length, 14);
+  assert.equal((toml.match(/^password = "\$\{MCP_DB_150_PASSWORD\}"$/gm) ?? []).length, 7);
+  assert.equal((toml.match(/^password = "\$\{MCP_DB_123_PASSWORD\}"$/gm) ?? []).length, 7);
+  assert.equal((toml.match(/^user = "\$\{MCP_DB_150_USER\}"$/gm) ?? []).length, 7);
+  assert.equal((toml.match(/^user = "\$\{MCP_DB_123_USER\}"$/gm) ?? []).length, 7);
+  assert.equal((toml.match(/^host = "\$\{MCP_DB_150_HOST\}"$/gm) ?? []).length, 7);
+  assert.equal((toml.match(/^host = "\$\{MCP_DB_123_HOST\}"$/gm) ?? []).length, 7);
+  for (const id of expectedIds) {
+    assert.equal((toml.match(new RegExp('^source = "' + id + '"$', 'gm')) ?? []).length, 2, id);
+  }
+  // 库名保持不带后缀，id 才带节点后缀
+  for (const db of [...new Set([...expected150, ...expected123])]) {
+    assert.ok(new RegExp('^database = "' + db + '"$', 'gm').test(toml), db);
   }
   for (const database of ['mysql', 'performance_schema', 'sys', 'information_schema']) {
     assert.ok(!ids.includes(database), database);
+    assert.ok(!ids.some(id => id.startsWith(database + '_')), database);
   }
+  const ids150 = ids.filter(id => id.endsWith('_150')).map(id => id.replace(/_150$/, '')).sort();
+  const ids123 = ids.filter(id => id.endsWith('_123')).map(id => id.replace(/_123$/, '')).sort();
+  assert.deepEqual(ids150, expected150.slice().sort());
+  assert.deepEqual(ids123, expected123.slice().sort());
+  for (const shared of ['c_iot', 'c_system', 'c_tag', 'nacos', 'wvp']) {
+    assert.ok(ids.includes(shared + '_150') && ids.includes(shared + '_123'), shared);
+  }
+}
+
+test('TOML 单文件含两节点 14 个只读 source（_150/_123 后缀）与 28 个工具，且不含明文口令', () => {
+  assertReadonlyToml();
 });
 
-test('服务子目录按需收敛，不预建占位服务；README 登记表覆盖每个服务与文档入口', () => {
+test('服务子目录按服务收敛，不预建占位服务；README/部署与接入文档覆盖单端点多节点', () => {
   const dirs = readdirSync(moduleDir, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
   assert.deepEqual(dirs.sort(), ['docs', 'mysql']);
   const model = rendered();
-  assert.deepEqual(Object.keys(model.services).sort(), ['mysql']);
-  for (const service of Object.keys(model.services)) {
-    assert.ok(existsSync(join(moduleDir, service, 'config')), service);
-  }
+  assert.deepEqual(Object.keys(model.services), ['mysql']);
+  assert.ok(existsSync(join(moduleDir, 'mysql', 'config', 'dbhub.toml')));
   const readme = readFileSync(join(moduleDir, 'README.md'), 'utf8');
-  for (const service of Object.keys(model.services)) {
-    assert.ok(new RegExp('^\\|\\s*`' + service + '`\\s*\\|', 'm').test(readme), service);
-  }
+  assert.ok(/^\|\s*`mysql`\s*\|/m.test(readme));
   for (const link of ['docs/deployment.md', 'docs/access.md', 'docs/access/codex.md', 'docs/access/magpie.md', '../skywalking/docs/mcp.md']) {
     assert.ok(readme.includes('(' + link + ')'), link);
     assert.ok(existsSync(join(moduleDir, link)), link);
   }
-  const docs = readFileSync(join(moduleDir, 'docs/deployment.md'), 'utf8');
-  for (const key of Object.keys(defaults)) assert.ok(docs.includes('`' + key + '`'), key);
-  for (const link of ['access.md', 'access/codex.md', 'access/magpie.md', 'deployment.md']) {
-    assert.ok(existsSync(join(moduleDir, 'docs', link)), link);
+  const deployment = readFileSync(join(moduleDir, 'docs/deployment.md'), 'utf8');
+  for (const key of Object.keys(defaults)) assert.ok(deployment.includes('`' + key + '`'), key);
+  const access = readFileSync(join(moduleDir, 'docs/access.md'), 'utf8');
+  for (const needle of ['http://127.0.0.1:18084/mcp', 'MYSQL_MCP_TOKEN', 'execute_sql_b_inspection_platform_150', 'execute_sql_b_detect_123', '28 个工具']) {
+    assert.ok(access.includes(needle), needle);
+  }
+  for (const file of ['docs/access/codex.md', 'docs/access/magpie.md']) {
+    const text = readFileSync(join(moduleDir, file), 'utf8');
+    for (const key of ['mysql', 'MYSQL_MCP_TOKEN', '_150', '_123']) {
+      assert.ok(text.includes(key), file + ':' + key);
+    }
   }
 });
