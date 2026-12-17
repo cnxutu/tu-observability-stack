@@ -1,6 +1,6 @@
 # MCP Hub 客户端接入（公共入口）
 
-本页是所有本地 AI 客户端接入 `mcp-hub` 的公共前置：令牌、SSH 隧道、端点与工具、节点区分和通用验证。当前 150 上运行一个 DBHub 服务 `mysql`（单容器、单端口 18084、单令牌），同时承载 150 与 123 两个 MySQL 节点的只读查询（14 个 source、28 个工具）。客户端只连接这一个端点；按工具名中的 `_150` / `_123` 后缀区分节点。
+本页是所有本地 AI 客户端接入 `mcp-hub` 的公共前置：令牌、SSH 隧道、端点与工具、节点区分和通用验证。当前 150 上 `mysql` 是常驻 DBHub 服务（单容器、端口 18084、单令牌，同时承载 150 与 123 两个 MySQL 节点：14 个 source、28 个工具，客户端按工具名中的 `_150` / `_123` 后缀区分节点）。Redis 节点 150 与 123 另用上游现成镜像的 **stdio** 形态（`redis-150` / `redis-123`），无常驻容器、无 HTTP 端口与令牌：客户端经 SSH 调用 `/home/data/mcp-hub/redis/redis-mcp.sh <150|123>` 按会话拉起；该现成镜像暴露 53 个工具（含写工具），为开发环境边界，详见 [部署手册 §6.5](deployment.md#65-redis-stdio-mcp150-与-123)。
 
 按客户端查看详细说明：
 
@@ -64,6 +64,12 @@ curl.exe --noproxy '*' http://127.0.0.1:18084/healthz
 - 123：`execute_sql_b_detect_123` 同样验证 `SELECT 1` 成功与写入拒绝，证明 150 容器到 123 MySQL 的只读链路正常。
 - 节点区分示例：查 `c_iot` 时明确使用 `execute_sql_c_iot_150`（150 的库）或 `execute_sql_c_iot_123`（123 的库），不要省略后缀。
 - 客户端验证以其自身工具/会话检查为准，见各客户端文档；未实际调用工具前不要宣称客户端已完成端到端调用。
+
+## Redis stdio 接入（redis-150 / redis-123）
+
+- 不经过 HTTP/隧道，没有令牌与端口：客户端用 SSH 以 stdio 启动 `ssh -T <150 的 SSH 别名> /home/data/mcp-hub/redis/redis-mcp.sh <150|123>`，MCP JSON-RPC 走标准输入输出；每个客户端会话会临时启动一个 `docker run --rm -i` 容器，退出即销毁。
+- 工具清单：53 个（`get`/`hget`/`hgetall`/`lrange`/`scan_keys`/`dbsize`/`info` 等，也含 `set`/`del`/`expire`/`rename` 等写工具）；无只读白名单，开发环境接受。`redis-123` 只连 123 的 db0（123 的 db1 是 b-detect 键，未接入）；`redis-150` 连 150 的 db0。
+- 本地验收（协议层）：可用本机 Python 启动 `ssh -T ... redis-mcp.sh 150` 子进程，依次发送 `initialize`、`notifications/initialized`、`tools/list`、`tools/call dbsize`，应返回 `Redis MCP Server`、53 个工具与 150 db0 键数；`123` 同理返回 123 db0 键数。客户端接入实测走 Magpie 路线（见 [Magpie 接入](access/magpie.md) 的 `magpie library mcp add ... --local -- ssh.exe ...`）：router 开启时 Codex 经 `[mcp_servers.magpie] url=http://127.0.0.1:3425/mcp/magpie/hub/codex` 看到 `redis-150__dbsize` 等带前缀工具；直连 stdio 条目写法见 [Codex 接入](access/codex.md)（备选）。
 
 ## 其他 HTTP MCP 客户端
 

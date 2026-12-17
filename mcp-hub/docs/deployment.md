@@ -2,9 +2,9 @@
 
 本手册用于在开发/测试机首次部署、恢复部署上下文、从旧布局迁移、接入新数据库/节点以及日常更新 `mcp-hub`。先读仓库根 `AGENTS.md` 与模块 [README](../README.md)，再执行本页。
 
-部署位置约定：`/home/data/mcp-hub/`（目标机部署目录，当前为 150）与仓库 `mcp-hub/` 同构。一个 Compose project（`mcp-hub`）、一份 `compose.yaml`、一份 0600 `.env` 管理所有只读 MCP 服务；当前唯一服务 `mysql` 是一个 DBHub 2.2.0 容器，同时承载 150 与 123 两个 MySQL 节点的只读 source（14 个 source、28 个工具，source id 以 `_150` / `_123` 结尾）。目标机只放运行所需文件，README 与 `docs/` 只在仓库维护、不部署。
+部署位置约定：`/home/data/mcp-hub/`（目标机部署目录，当前为 150）与仓库 `mcp-hub/` 同构。一个 Compose project（`mcp-hub`）、一份 `compose.yaml`、一份 0600 `.env` 管理所有只读 MCP 服务；当前唯一常驻 compose 服务 `mysql` 是一个 DBHub 2.2.0 容器，同时承载 150 与 123 两个 MySQL 节点的只读 source（14 个 source、28 个工具，source id 以 `_150` / `_123` 结尾）。Redis MCP（`redis-150` / `redis-123`）用上游现成镜像 `mcp/redis` 的 stdio 传输，不是常驻服务、无宿主机端口，由客户端经 SSH 调用 `/home/data/mcp-hub/redis/redis-mcp.sh <150|123>` 按会话拉起容器（见 §6.5）。目标机只放运行所需文件，README 与 `docs/` 只在仓库维护、不部署。
 
-本手册按内容分节：第 1–4、7–11 节是 hub 公共内容；第 5 节是 `mysql` 服务的统一配置与源清单；第 6 节是两个节点的只读账号；后续新增数据库、节点或中间件按同样结构追加。
+本手册按内容分节：第 1–4、7–11 节是 hub 公共内容；第 5 节是 `mysql` 服务与 `dbhub.toml`、第 6 节是两节点 MySQL 只读账号与镜像准备、第 6.5 节是 Redis MCP（stdio）；后续新增数据库、节点或中间件按同样结构追加。
 
 ## 1. 输入与前置条件
 
@@ -16,8 +16,11 @@
   - 150：MySQL 5.7.44、容器 `mysql`、所在 Docker 网络 `inspection-platform-product_star-network`（`172.12.5.0/24`）；只读账号 `mcp_ro@172.12.5.%` 仅获 7 个业务库 `SELECT, SHOW VIEW`。
   - 123：主机 `b-detect-123`（`192.168.1.123`）、MySQL 5.7.44、容器 `mysql`（网络 `star-network`）；既有发布 `0.0.0.0:3306->3306`；150 的 DBHub 容器经 150 外部 Docker 网络出网 NAT 可到 `192.168.1.123:3306`，123 侧观测到的来源为 `192.168.1.150`；只读账号 `mcp_ro@192.168.1.150` 仅获 123 的 7 个业务库 `SELECT, SHOW VIEW`。
   - 以上为开发环境实测事实；迁移环境以只读勘察为准。若 123 的 3306 发布被关闭，123 的 source 将不可达，需另批准替代路径。
-- 最近一次全容器 ID/StartedAt/image 基线，用于证明变更只涉及 `mcp-hub` 的 `mysql` 容器。
-- 150 宿主机端口：`MYSQL_MCP_PORT` 模板 18084（18083 已被 EMQX 占用）；部署前用 `ss -ltn` 与 `docker ps` 核实未被占用；冲突时改 `.env` 并同步模板、测试与文档，不占用其它服务端口。
+- 目标节点 Redis 事实（当前两个节点，2026-12-17 只读勘察）：
+  - 150：Redis 7.4.3 standalone，容器 `redis`，网络 `inspection-platform-product_star-network`（与 150 MySQL 同网），已发布 `0.0.0.0:6379`，`conf` 目录为空、无 aclfile；仅 `default` 用户，db0 约 100 keys。口令来自容器环境变量 `REDIS_PASSWORD`。
+  - 123：Redis 7.4.3 standalone，容器 `anti-uav-product-redis-1`，网络 `star-network`，已发布 `0.0.0.0:6379`，有 `redis.conf` 但无 aclfile；db0 约 311 keys、db1 约 279 keys（b-detect 键，未接入）。150 容器出网可 TCP 连 `192.168.1.123:6379`。
+- 150 宿主机端口：`MYSQL_MCP_PORT` 模板 18084（18083 已被 EMQX 占用）；部署前用 `ss -ltn` 与 `docker ps` 核实未被占用；冲突时改 `.env` 并同步模板、测试与文档，不占用其它服务端口。Redis MCP 为 stdio，不占宿主机端口。
+- Redis 现成镜像：`192.168.1.156:54083/mcp/redis@sha256:e886a7e9990a084a20d46adcea8e7c89d539271f1b453ffabdce4c3f96f27fa0`（内网镜像站已有；运行 `uv run python src/main.py`，serverInfo Redis MCP Server 1.26.0，暴露 53 个工具含写工具，无 HTTP/白名单）。
 - 镜像：固定 tag 已缓存/可拉取（DBHub 2.2.0，镜像 ID `sha256:49c1af2b...`），拉取或导入见 6.4，不使用 `latest`。
 - 现有部署形态：决定走首次部署、迁移（旧双服务 `mysql-150`/`mysql-123` 或更早的单服务 `mysql` → 当前单容器双节点布局）、接入新库/节点还是日常更新。
 - 操作授权：新建/修改 MySQL 只读账号、停止或重建容器属于 Planned Runtime Change，需任务阶段明确批准；本手册不自动授权。
@@ -29,14 +32,17 @@
 ├── compose.yaml                      compose.yaml                统一编排：单服务 mysql（双节点 source）
 ├── .env.example                      .env.example                模板（不覆盖 .env）
 ├── mysql/config/dbhub.toml           mysql/config/dbhub.toml     14 个 source（_150/_123）与只读工具
+├── redis/redis-mcp.sh                redis/redis-mcp.sh          Redis MCP（stdio）启动器，755
 ├── README.md                         —— 不同步
 ├── docs/deployment.md                —— 不同步
 ├── docs/access.md                    —— 不同步
 └── docs/access/{codex,magpie}.md     —— 不同步
                                       .env                        本机配置，0600，不入 Git
+                                      redis/redis-mcp-150.env     本机生成，0600，150 Redis 连接参数
+                                      redis/redis-mcp-123.env     本机生成，0600，123 Redis 连接参数
 ~~~
 
-- 只同步运行所需文件到目标机：`compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`；不覆盖既有 `.env`。
+- 只同步运行所需文件到目标机：`compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`、`redis/redis-mcp.sh`；不覆盖既有 `.env`，不部署仓库 `redis/` 之外的构建文件（仓库 `redis/` 仅 `redis-mcp.sh` 一个可执行文件；`redis-mcp-*.env` 在目标机生成、不入 Git）。
 - 文档（`README.md`、`docs/**`）只在仓库维护，不部署到目标机；目标机不放 README、README.local.md 或 docs/。仓库根 `scripts/`、`docs/verification.md` 同样不部署。
 - 更新、迁移或接入新库/节点前先备份目标机的 `compose.yaml`、`mysql/config/dbhub.toml` 与 `.env`。
 
@@ -168,6 +174,32 @@ docker image inspect bytebase/dbhub:2.2.0 --format '{{.Id}} {{.Os}}/{{.Architect
 
 核对平台 `linux/amd64` 或 `linux/arm64` 与 image ID/RepoDigest；升级前核对上游只读实现与配置字段，不用 `latest`。目标机直拉失败或网络受限时按 [SkyWalking 离线镜像传输说明](../../skywalking/docs/image-transfer.md) 的 `docker save/load` + sha256 校验处理（开发机 150 的 DBHub 2.2.0 即经离线导入，image ID `sha256:49c1af2b...`、`linux/amd64`，离线导入后 `RepoDigests` 为空属正常）。
 
+## 6.5 Redis stdio MCP（150 与 123）
+
+### 6.5.1 形态与边界
+
+- 采用上游现成镜像 `192.168.1.156:54083/mcp/redis@sha256:e886a7e9990a084a20d46adcea8e7c89d539271f1b453ffabdce4c3f96f27fa0`（内网镜像站已有；上游 Docker Hub `mcp/redis:latest` 同一镜像，按 digest 固定）的 **stdio** 传输（镜像默认 `uv run python src/main.py`）。不是常驻 compose 服务，不占宿主机端口、无 HTTP 令牌。
+- 客户端经 SSH 调用 `/home/data/mcp-hub/redis/redis-mcp.sh <150|123>` 按会话拉起容器（`docker run --rm -i`），通过标准输入输出收发 MCP JSON-RPC；连接参数由 0600 的 `redis/redis-mcp-150.env` / `redis-mcp-123.env` 经 `--env-file` 注入（变量名 `REDIS_HOST/REDIS_PORT/REDIS_DB/REDIS_PWD`），不出现在命令行参数。
+- 为什么现在用 stdio：README 里的 Streamable HTTP / Bearer 令牌 / `MCP_REDIS_ALLOWED_TOOLS` 只在未发版的上游 main 分支；PyPI 0.5.1 与现成镜像只支持 stdio 且没有工具白名单，会暴露全部工具（实测 53 个，含 `get/hget/...` 与 `set/del/expire/rename` 等写工具），复用 Redis 既有业务口令（两节点都无 aclfile，不能建持久只读账号）。**这是开发环境先跑通流程的边界：不提供只读保证，可经 MCP 写 150/123 Redis db0**；不要指向生产或不可信网络。后续要只读可改上游 main 固定 commit 自建镜像换取 HTTP+令牌+16 项只读白名单（属另一轮变更）。
+- 节点连接：`150` 用 `--network inspection-platform-product_star-network` 解析容器名 `redis`；`123` 用 docker 默认 bridge 出网 NAT 到 `192.168.1.123:6379`（依赖 123 既有 6379 发布，123 侧容器名 `anti-uav-product-redis-1`）。`redis-123` 只接 db0，123 的 db1（b-detect 键）未接入。
+
+### 6.5.2 目标机构建/部署（无需构建镜像）
+
+1. 拉取并固定镜像（内网镜像站；Docker Hub 直拉很慢或不稳，不用等待）：
+   `docker pull 192.168.1.156:54083/mcp/redis:latest`，再以 `docker image inspect 192.168.1.156:54083/mcp/redis:latest --format '{{json .RepoDigests}}'` 确认 digest 与脚本一致（当前 `sha256:e886a7e9...f27fa0`）。digest 变化则先审后改脚本。
+2. 同步仓库 `mcp-hub/redis/redis-mcp.sh` 到 `/home/data/mcp-hub/redis/redis-mcp.sh`（755，LF 换行）。
+3. 生成两个连接 env 文件（0600，不入 Git，不打印值）：
+   - `redis/redis-mcp-150.env`：`REDIS_HOST=redis`、`REDIS_PORT=6379`、`REDIS_DB=0`、`REDIS_PWD=<150 容器 redis 的 REDIS_PASSWORD>`；
+   - `redis/redis-mcp-123.env`：`REDIS_HOST=192.168.1.123`、`REDIS_PORT=6379`、`REDIS_DB=0`、`REDIS_PWD=<123 容器 anti-uav-product-redis-1 的 REDIS_PASSWORD>`；
+   口令从对应容器环境变量读取（`docker inspect <容器> --format '{{range .Config.Env}}{{println .}}{{end}}'` 过滤 `REDIS_PASSWORD=`），不输出到会话或日志。
+4. 冒烟（在 150 或经 SSH）：`ssh -T <150 别名> /home/data/mcp-hub/redis/redis-mcp.sh 150`，发送 `initialize`、`tools/list`、`tools/call dbsize` 应返回成功（实测 `tools/list` 53 个工具、`dbsize` 返回 150 的 db0 键数）；`123` 同理返回 123 db0 键数。
+
+### 6.5.3 验收与回滚（Redis stdio）
+
+- 脚本可执行、文件 755；两个 env 文件 0600 且只含 4 个连接键；`compose.yaml` 仍只有 `mysql` 一个服务，无新增宿主机监听、无常驻新容器；其余容器 ID/StartedAt 不变。
+- 经 SSH stdio 实跑：`initialize` 返回 `Redis MCP Server`，`tools/list` 53 个工具，`tools/call dbsize` 分别命中 150 与 123 的 db0；不修改 Redis 配置/数据。
+- 回滚：删除 `/home/data/mcp-hub/redis/`（脚本与两个 env 文件），撤销文档/测试改动即可；不影响 `mysql` 容器与 `mcp-hub` compose；镜像可保留或 `docker rmi`（待确认）。
+
 ## 7. 启动、迁移与执行记录
 
 ### 7.1 当前迁移：双服务（mysql-150 + mysql-123）→ 单 `mysql` 服务承载双节点（2026-12-17 执行）
@@ -230,13 +262,13 @@ docker compose --env-file .env -f compose.yaml stop mysql
 
 | 项目 | 必填结果与边界 |
 | --- | --- |
-| 静态/一致性 | `npm test` 通过；目标机与本地 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml` SHA256 一致，且目标机无 README 或 `docs/` 文档文件；`.env` 权限 0600 且全部变量非空 |
-| 镜像/运行 | 仅 `mcp-hub-mysql-1` running/healthy、重启次数 0；镜像 ID/平台与预期一致 |
-| 端口/网络 | 宿主机仅发布 `127.0.0.1:18084->8080`；容器只接入 `mysql-db`（150 MySQL 外部网络）；旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 与 18085 已不存在 |
-| 隔离/基线 | 150 MySQL、123 MySQL、业务与观测容器 ID/StartedAt 未变；目标 MySQL 端口/配置/数据未变；只读账号授权与预期一致 |
-| 鉴权 | `/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 为 401；正确令牌 `initialize`、`tools/list` 成功并返回 28 个工具 |
-| 工具与节点区分 | 工具 id 覆盖两节点各 7 库：`_150`（`b_algorithm_gateway`、`b_inspection_platform`、`c_iot`、`c_system`、`c_tag`、`nacos`、`wvp`）与 `_123`（`b_detect`、`c_iot`、`c_system`、`c_tag`、`f_uav_data_dispatch`、`nacos`、`wvp`）；每个 id 均有 `execute_sql_` 与 `search_objects_` |
-| 只读边界（逐节点） | `SHOW GRANTS` 各自仅 7 库 `SELECT, SHOW VIEW`；`execute_sql_b_inspection_platform_150` 与 `execute_sql_b_detect_123` 执行 `SELECT 1` 成功；两边提交写/DDL 均被拒绝（`READONLY_VIOLATION`）；`max_rows`、`query_timeout`、时区按样本验证 |
+| 静态/一致性 | `npm test` 通过；目标机与本地 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`、`redis/redis-mcp.sh` SHA256 一致，且目标机无 README 或 `docs/` 文档文件；`.env` 权限 0600 且全部变量非空；`redis/redis-mcp-*.env` 权限 0600、各仅 4 个键 |
+| 镜像/运行 | 仅 `mcp-hub-mysql-1` running/healthy、重启次数 0；镜像 ID/平台与预期一致；Redis stdio 无常驻容器、无新增宿主机端口 |
+| 端口/网络 | 宿主机仅发布 `127.0.0.1:18084->8080`；`mysql` 只接 `mysql-db`；旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 与 18085 不存在 |
+| 隔离/基线 | 150 MySQL、123 MySQL、150/123 Redis、业务与观测容器 ID/StartedAt 未变；目标 MySQL/Redis 端口/配置/数据未变；只读账号授权与预期一致 |
+| 鉴权 | `mysql` 的 `/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 为 401；正确令牌 `initialize`、`tools/list` 成功并返回 28 个工具；Redis stdio 经 SSH 拉起后 `initialize`/`tools/list` 成功（53 个工具） |
+| 工具与节点区分 | mysql 工具 id 覆盖两节点各 7 库：`_150`（`b_algorithm_gateway`、`b_inspection_platform`、`c_iot`、`c_system`、`c_tag`、`nacos`、`wvp`）与 `_123`（`b_detect`、`c_iot`、`c_system`、`c_tag`、`f_uav_data_dispatch`、`nacos`、`wvp`）；每个 id 均有 `execute_sql_` 与 `search_objects_`；redis-150 与 redis-123 的 `dbsize` 分别返回 150/123 的 db0 键数 |
+| 只读边界（逐节点） | mysql：`SHOW GRANTS` 各自仅 7 库 `SELECT, SHOW VIEW`；`execute_sql_b_inspection_platform_150` 与 `execute_sql_b_detect_123` 执行 `SELECT 1` 成功；两边提交写/DDL 均被拒绝（`READONLY_VIOLATION`）；`max_rows`、`query_timeout`、时区按样本验证。redis：现成镜像无白名单，写工具可用（开发环境接受，文档写明） |
 | 本机接入 | 经一条 SSH 隧道转发 18084 做 HTTP smoke（见 [接入公共入口](access.md)）；未授权不修改全局客户端配置 |
 | 结论 | 逐项标注 passed / failed / not executed，未决项与最小下一步单列 |
 
@@ -252,13 +284,15 @@ docker compose --env-file .env -f compose.yaml stop mysql
 | 经隧道 403 / DNS rebinding | 服务只绑远端 loopback 时本机 URL 用 `127.0.0.1`；改绑内网 IP 或别名时需显式配置 `DBHUB_ALLOWED_HOSTS`，不要用 `*` 关闭保护。 |
 | 改了 `.env` 但服务行为没变 | 环境变量在容器启动时注入，必须仅重建 `mysql`；命令要带 `--env-file .env -f compose.yaml` 并在部署目录执行。 |
 | TOML 改了未生效 | DBHub 支持热重载但改后建议仅重建 `mysql` 并复验 `tools/list`；确认挂载源是 `./mysql/config/dbhub.toml`。 |
-| 迁移后仍是旧容器/端口冲突/出现旧 18085 | 旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 未清理；移除旧容器并确认 compose 只定义 `mysql` 服务。 |
-| 验收不通过 | 记录容器/配置/日志证据，停止扩大修改；按 7.1 回滚；不通过重启 MySQL 或业务服务掩盖。 |
+| 迁移后仍是旧容器/端口冲突/出现旧 18085 | 旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 未清理；移除旧容器并确认 compose 只定义 `mysql` 服务 |
+| Redis stdio 启动失败/无输出 | 确认 `redis-mcp.sh` 为 755 且 LF 换行；`redis/redis-mcp-*.env` 存在且 0600；镜像 digest 在本地存在（`docker images --digests | grep mcp/redis`）；`docker run --rm -i` 的 stderr 会写入客户端日志，常见为缺 `REDIS_PWD` 或 redis 不可达；不改 Redis 配置 |
+| Redis 123 查询失败 | 150 → `192.168.1.123:6379` 不可达（123 的 6379 发布被关闭）、`redis-mcp-123.env` 的 `REDIS_HOST` 写成容器名而非 LAN IP，或口令与 123 容器 `REDIS_PASSWORD` 不一致 |
+| 验收不通过 | 记录容器/配置/日志证据，停止扩大修改；按 7.1 或 §6.5.3 回滚；不通过重启 MySQL/Redis 或业务服务掩盖。 |
 
 ## 11. 停止与回滚
 
 - 停止服务：`docker compose --env-file .env -f compose.yaml stop mysql`（或 `rm -sf mysql` 移除容器）；不要对日常维护执行整个 hub `down`。
 - 停止整个 hub：在 `/home/data/mcp-hub/` 执行 `docker compose --env-file .env -f compose.yaml down`；不执行 `down -v`、不删 MySQL 数据与业务容器。
-- 单服务回滚：恢复本次备份的 `compose.yaml`、`mysql/config/dbhub.toml` 与 `.env`，仅重建 `mysql`。
+- 单服务回滚：恢复本次备份的 `compose.yaml`、`mysql/config/dbhub.toml` 与 `.env`，仅重建 `mysql`；Redis stdio 回滚见 §6.5.3（删除 `/home/data/mcp-hub/redis/` 即可，不触碰 Redis 本身）。
 - 撤销某节点 source：移除该节点 source 与 `_<node>` 环境变量/映射、重建 `mysql`；在目标节点按批准 `DROP USER`；保留其它节点 source 与 MySQL 数据、其它容器。
-- 限制与边界：单 Bearer 令牌覆盖全部 source，没有按节点/用户的细粒度授权；DBHub 只读模式与 MySQL 账号权限都不覆盖字段级脱敏；默认仅 loopback + SSH 隧道、未配置 HTTPS；不要把服务暴露到不可信网络或生产库。
+- 限制与边界：单 Bearer 令牌覆盖全部 source，没有按节点/用户的细粒度授权；Redis stdio 无白名单，写工具可用（开发环境边界）；DBHub 只读模式与 MySQL 账号权限都不覆盖字段级脱敏；默认仅 loopback + SSH 隧道、未配置 HTTPS；不要把服务暴露到不可信网络或生产库。

@@ -2,6 +2,8 @@
 
 本模块是 P0-3 的 MCP 统一部署入口：一个 Compose project（`mcp-hub`）、一份 `compose.yaml`、一个 DBHub 2.2.0 容器 `mysql`（`127.0.0.1:18084`、单 Bearer 令牌），同时承载 150 与 123 两个 MySQL 节点的只读查询。每个节点的每个获批库是一个 DBHub source，source id 以 `_150` / `_123` 结尾，因此共有 14 个 source、28 个工具（`execute_sql_<db>_<node>` / `search_objects_<db>_<node>`）；客户端只需连接一个端点即可查询两个节点，按工具名后缀区分节点。
 
+Redis MCP（`redis-150` / `redis-123`）先用上游现成镜像 `mcp/redis` 的 stdio 传输跑通流程：不是常驻 compose 服务、无宿主机端口与令牌，客户端经 SSH 调用 `/home/data/mcp-hub/redis/redis-mcp.sh <150|123>` 按会话拉起容器（`docker run --rm -i`），连 150 与 123 的 Redis db0。该现成镜像没有工具白名单，会暴露全部工具（含写工具），开发环境接受该边界；只读 16 项白名单的版本仅在未发版的上游 main 分支，未采用。细节见 [部署手册 §6.5](docs/deployment.md#65-redis-stdio-mcp150-与-123)。
+
 命名与访问约定：
 - 服务与客户端 MCP 名称：`mysql`（单 DBHub 实例）；端口 `127.0.0.1:18084`；客户端令牌变量 `MYSQL_MCP_TOKEN`（服务端 `MYSQL_MCP_AUTH_TOKEN`）。单令牌覆盖两个节点。
 - source id / 工具后缀：`<database>_<node>`，如 `b_inspection_platform_150`、`b_detect_123`；同名库在两节点各有一个 source，用后缀区分（`c_iot_150` 与 `c_iot_123`）。
@@ -19,6 +21,8 @@
 | 服务 | 容器 | 宿主机发布 | 目标节点与网络 | 服务端令牌变量（`.env`） | 客户端 MCP 名称 | 工具数 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `mysql` | `mcp-hub-mysql-1` | `127.0.0.1:18084` | 150 MySQL（外部网络 `mysql-db` → `inspection-platform-product_star-network`，容器名 `mysql`）；123 MySQL（经该网络出网 NAT 到 `192.168.1.123:3306`，依赖 123 既有 3306 发布） | `MYSQL_MCP_AUTH_TOKEN` | `mysql` | 28（14 库 × `execute_sql`/`search_objects`） |
+| `redis-150` | 无常驻容器（stdio，按会话 `docker run`） | 无宿主机端口 | 150 Redis（`inspection-platform-product_star-network` 内解析容器名 `redis`，db0） | 无（stdio 经 SSH） | `redis-150` | 53（上游现成镜像全部工具，含写工具） |
+| `redis-123` | 无常驻容器（stdio，按会话 `docker run`） | 无宿主机端口 | 123 Redis（默认 bridge 出网 NAT 到 `192.168.1.123:6379`，容器名 `anti-uav-product-redis-1`，依赖 123 既有 6379 发布，db0） | 无（stdio 经 SSH） | `redis-123` | 53（同镜像） |
 
 节点与库清单：
 
@@ -37,6 +41,7 @@
 ├── .env.example
 ├── README.md
 ├── mysql/config/dbhub.toml      两节点共 14 个 source（id 后缀 _150 / _123）
+├── redis/redis-mcp.sh           Redis MCP（stdio）启动器：按 150/123 拉起上游 mcp/redis 容器（固定 digest）
 ├── docs/deployment.md
 ├── docs/access.md
 └── docs/access/{codex,magpie}.md
@@ -45,7 +50,11 @@
 ├── compose.yaml                 来自仓库
 ├── .env.example                 来自仓库，仅作模板
 ├── .env                         本机配置，0600，不入 Git
-└── mysql/config/dbhub.toml      来自仓库
+├── mysql/config/dbhub.toml      来自仓库
+└── redis/
+    ├── redis-mcp.sh             来自仓库，755（Linux 换行）
+    ├── redis-mcp-150.env        本机生成，0600，仅 150 Redis 连接参数（REDIS_HOST/PORT/DB/PWD）
+    └── redis-mcp-123.env        本机生成，0600，仅 123 Redis 连接参数（REDIS_HOST 为 123 LAN IP）
 ~~~
 
 仓库根 `scripts/mcp-hub.test.mjs` 等根级静态校验不部署到目标机。目标机只同步运行所需文件，`README.md`、`docs/` 等文档只在仓库维护；同名运行文件与仓库保持 SHA256 一致，不覆盖 `.env`。
@@ -56,6 +65,8 @@
 - 默认只发布 `127.0.0.1:18084` loopback，本机通过一条 SSH 隧道到 150 访问；容器内进程监听 `0.0.0.0` 只是为了让 Docker 端口转发，宿主机暴露面由 compose `ports` 限制。改绑内网 IP 属暴露面变更，须另批并同步 `DBHUB_ALLOWED_HOSTS`。
 - 只读采用双层防护：服务侧对每个 source 的工具白名单与只读护栏（`execute_sql` 的 `readonly = true`、`max_rows = 500`、`query_timeout = 30`），数据侧为各节点专用只读 MySQL 账号（仅各自获批库 `SELECT, SHOW VIEW`）。不复用 root/管理员/应用账号，`mysql`、`performance_schema`、`sys` 等系统库不作 source。
 - 单 Bearer 令牌覆盖全部 14 个 source（都能被同一客户端令牌查询到）：令牌泄露的影响面是两个节点，不再按节点隔离；需要更小授权面时再按批准拆分令牌/服务。令牌与口令不写入仓库、文档、命令历史或会话；共享令牌不是 OAuth、没有按用户审计；只读不等于字段级脱敏，不要把服务指向生产库或不可信网络。
+- Redis MCP 用上游现成镜像 `192.168.1.156:54083/mcp/redis@sha256:e886a7e9...` 的 stdio 传输（serverInfo 1.26.0）：无常驻容器、无宿主机端口、无 HTTP 令牌，无工具白名单——暴露全部 53 个工具（含 `set`/`del`/`expire` 等写工具），且复用 Redis 既有业务口令（150/123 都无 aclfile，不能建持久只读账号）。这是开发环境“先跑通流程”的明确边界：透过 MCP 可对 150/123 的 Redis db0 执行写操作；不要把它接到生产或不可信网络，也不要把 `redis-mcp-150.env` / `redis-mcp-123.env` 当只读凭据。`redis-123` 只接 db0（123 的 db1 存 b-detect 键，未接入），依赖 123 既有 6379 发布。
+- Redis 容器（`mcp/redis`）以镜像默认 root 运行 `uv run python src/main.py`；连接参数只经 `--env-file` 注入，不出现在 ssh/docker 命令行参数；`redis-mcp-*.env` 权限 0600、不入 Git。
 
 ## 新增或下线内容
 
@@ -78,7 +89,7 @@
 
 ### 新增一种中间件服务（redis、mq 等）
 
-按独立服务追加（复用同 service 名规则与独立端口/令牌；如要同中间件多节点也可在同服务内用 `_<node>` 区分 source）。确认镜像版本、只读边界与网络路径后追加 compose 服务、`.env` 变量块、`mcp-hub/<service>/config/`（仅需要配置时）、部署手册专节、接入端点表/客户端文档与测试。实际接入前不预建占位服务或空目录。
+按独立服务追加（复用同 service 名规则与独立端口/令牌；如要同中间件多节点也可在同服务内用 `_<node>` 区分 source）。确认镜像版本、只读边界与网络路径后追加 compose 服务、`.env` 变量块、`mcp-hub/<service>/config/`（仅需要配置时）、部署手册专节、接入端点表/客户端文档与测试。实际接入前不预建占位服务或空目录。当前 Redis 采用 stdio 形态（`mcp-hub/redis/redis-mcp.sh` + 0600 env 文件），后续中间件若选 stdio 同样不走 compose；若后续把 Redis 换回 HTTP+白名单版本（上游 main 固定 commit），再按 compose 服务形态改造。
 
 ### 下线一个节点或服务
 

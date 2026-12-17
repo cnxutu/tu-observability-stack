@@ -326,3 +326,23 @@ JSDOM 交互检查通过：16 段前后翻页、首尾限制、四阶段直接�
 | 未执行/边界 | 未修改本机 Codex/Magpie 配置与令牌文件（接入步骤见 `docs/access.md`：单隧道 `-L 127.0.0.1:18084:127.0.0.1:18084`、单令牌变量 `MYSQL_MCP_TOKEN`、单服务名 `mysql`）；未做真实 Codex/Magpie 会话调用、HTTPS 或内网直连验证；未提交或推送 |
 
 结论：150 上已是单 DBHub 容器同时服务 150 与 123 两个 MySQL 节点，端口 18084、单令牌、28 个工具（`_150`/`_123` 后缀区分），两节点查询与只读拒绝均验收通过；目标 MySQL 未被改动。备份 `/home/data/mcp-hub-backups/pre-single-dbhub-20261217-140946`、`/home/data/mcp-hub-backups/pre-node-20261217-135252`、`/home/data/mcp-hub-backups/mysql-mcp-20261217-1155` 保留待确认后清理。
+
+## Redis MCP（stdio）接入与 150/123 部署验收（2026-12-17）
+
+按用户决策改用上游现成镜像 `mcp/redis` 的 stdio 形态（开发环境先跑通流程；不采用 main 分支自建 HTTP+白名单镜像）。现成镜像 `192.168.1.156:54083/mcp/redis:latest` 拉取后按 digest 固定为 `sha256:e886a7e9990a084a20d46adcea8e7c89d539271f1b453ffabdce4c3f96f27fa0`（image ID `sha256:cbd8b86e...`，amd64，默认 CMD `uv run python src/main.py`），实测 serverInfo `Redis MCP Server 1.26.0`、`tools/list` 53 个工具（含 `set`/`del`/`expire` 等写工具，无工具白名单）。仓库新增 `mcp-hub/redis/redis-mcp.sh`（经 SSH 按 150/123 以 `docker run --rm -i --env-file` 拉起，连接参数来自目标机 0600 的 `redis-mcp-{150,123}.env`）；`compose.yaml` 仍只定义 `mysql`，`redis` 不常驻、无宿主机端口。实际主机路径与凭据只保存在本地/目标环境，以下为脱敏结论。
+
+| 验证项 | 实际结果与边界 |
+| --- | --- |
+| 本地静态校验 | passed：`npm test` 15 项通过（新增 redis 断言：`mcp-hub/redis/` 仅含 `redis-mcp.sh`、脚本含固定 digest / 150 网络 / 两个 env 文件路径 / `docker run --rm -i`，无 HTTP 令牌字样；README/部署/接入/Codex 文档覆盖 redis-150、redis-123、`tools/list` 53 个工具）；`git diff --check` 通过 |
+| 目标机备份与恢复 | passed：变更前把 `compose.yaml`、`.env.example`、`.env` 备份到 `/home/data/mcp-hub-backups/pre-redis-20261217-153508`（目录 0700、旧 `.env` 0600）；此前试行的 HTTP 方案改动（含 `.env` 里 18 个 `REDIS_*` 键与构建目录 `/home/data/mcp-hub-build/`）已回滚移除，`.env` 恢复为 13 个 MySQL 键、0600 且全部非空 |
+| 文件同步与权限 | passed：本地与远端 `redis/redis-mcp.sh` SHA256 一致（`42cc53c7…`）、`compose.yaml` 一致（`6eb632c4…`）；脚本 755、LF 换行（无 CR）；`redis/redis-mcp-150.env` 与 `redis-mcp-123.env` 均 0600、各仅 `REDIS_HOST/REDIS_PORT/REDIS_DB/REDIS_PWD` 4 个键；目标机无 README/docs |
+| 镜像 | passed：`192.168.1.156:54083/mcp/redis@sha256:e886a7e9…` 本地可用；Docker Hub 直拉 `mcp/redis:latest` 与 `python:3.14.11-slim` 在 150 上超时未完成（未继续等待，改用内网镜像站） |
+| stdio 协议（本地经 SSH） | passed：`ssh -T company-test-01 /home/data/mcp-hub/redis/redis-mcp.sh 150` 与 `... 123` 均返回 `Redis MCP Server 1.26.0`、`tools/list` 53 个工具（含写工具）、`tools/call dbsize` 返回 150 db0 与 123 db0 键数（实测 100 与 308，键数随 TTL 变化）；调用前后未修改 Redis 配置或数据 |
+| 隔离/基线 | 部分：`compose.yaml` `config --quiet` 通过；`mcp-hub-mysql-1` 仍 running/healthy、仅 `127.0.0.1:18084`；无新增宿主机监听（18082/18085 未监听）、无常驻 redis 容器；全容器 ID/StartedAt 对比仅 `local-rocketmq-console` 在 16:05 变化（ID 相同、属外部并发重启，非本模块动作），150 Redis、MySQL、业务与观测容器未变 |
+| 未执行/边界 | 未修改本机 Codex/Magpie 配置（接入步骤见 `mcp-hub/docs/access.md` 与 `access/codex.md`：`[mcp_servers.redis-150]` / `redis-123` 用 `command = "ssh"` + `redis-mcp.sh`；Magpie stdio 语法未实测）；未做真实 Codex 会话调用；未提交或推送；只读不保证——现成镜像暴露 53 个工具含写工具，为开发环境接受的边界 |
+
+结论：Redis MCP 以现成镜像 stdio 形态接入完成，150 与 123 的 db0 均可经 SSH stdio 启动并查询；无常驻容器、无新端口、未改 Redis 与 `mysql` 服务。回滚为删除 `/home/data/mcp-hub/redis/` 并撤销仓库改动。
+
+## Redis MCP 本地客户端接入（Magpie/Codex，2026-12-17）
+
+按用户授权在本机 Magpie（`magpie 0.1.6497`）Library 添加 stdio 命令服务器 `redis-150`（`agents=codex`、`--local`，命令为 `C:/Windows/System32/OpenSSH/ssh.exe -T ... company-test-01 /home/data/mcp-hub/redis/redis-mcp.sh 150`），`magpie library mcp show redis-150` 显示 `transport: stdio` 与完整 command/args。实测问题与处理：首次用占位符 `agents=<agent1,agent2>` 报 `unknown agent`，改为 `codex` 后成功；Magpie 切到 router 后 Codex 配置只剩 `[mcp_servers.magpie] url=http://127.0.0.1:3425/mcp/magpie/hub/codex`，重启 Magpie 并重开 Codex 会话后 `/mcp` 正常显示 `redis-150: connected (53 tools)`（用户交互会话确认工具可用）。网关层独立验证：`POST http://127.0.0.1:3425/mcp/magpie/hub/codex` 完成 `initialize`、`tools/list`（含 `redis-150__dbsize` 等 53 个前缀工具）与 `tools/call redis-150__dbsize` 返回 `107`。`codex exec --json` 复现的 `MCP tool call requires approval, but approval policy is never` 属非交互默认审批策略，不是服务故障；同次 exec 中 `mysql` 初始化失败因临时 shell 未注入 `MYSQL_MCP_TOKEN`。`redis-123` 尚未加入 Magpie（`no server called redis-123`）；文档已补 Magpie stdio 命令、`--` 分隔、重启与 router 切换注意项及 Codex 直连备选写法。

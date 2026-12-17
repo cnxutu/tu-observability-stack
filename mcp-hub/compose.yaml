@@ -69,7 +69,8 @@ services:
       retries: 10
       start_period: 15s
     logging: *logging
-    # 后续 redis、mq 等服务可在同一 services 下追加；如需要，再按 `<SERVICE>_<NODE>_MCP_*` 处理多节点。
+    # 后续中间件服务可在同一 services 下追加；当前 Redis MCP 用上游现成镜像的 stdio 传输，
+    # 由客户端经 SSH 调用 mcp-hub/redis/redis-mcp.sh 按会话拉起容器，不在此 compose 常驻、不占宿主机端口。
 
 # 外部 Docker 网络声明：150 的 MySQL 所在网络，同时作为容器出网访问 123 MySQL 的通道；网络须已存在（本模块不创建、不修改）。
 networks:

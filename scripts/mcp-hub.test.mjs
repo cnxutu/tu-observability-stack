@@ -170,20 +170,37 @@ test('TOML 单文件含两节点 14 个只读 source（_150/_123 后缀）与 28
 
 test('服务子目录按服务收敛，不预建占位服务；README/部署与接入文档覆盖单端点多节点', () => {
   const dirs = readdirSync(moduleDir, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
-  assert.deepEqual(dirs.sort(), ['docs', 'mysql']);
+  assert.deepEqual(dirs.sort(), ['docs', 'mysql', 'redis']);
   const model = rendered();
   assert.deepEqual(Object.keys(model.services), ['mysql']);
   assert.ok(existsSync(join(moduleDir, 'mysql', 'config', 'dbhub.toml')));
+  const redisDir = readdirSync(join(moduleDir, 'redis')).sort();
+  assert.deepEqual(redisDir, ['redis-mcp.sh']);
+  const script = readFileSync(join(moduleDir, 'redis', 'redis-mcp.sh'), 'utf8');
+  for (const needle of [
+    '192.168.1.156:54083/mcp/redis@sha256:e886a7e9990a084a20d46adcea8e7c89d539271f1b453ffabdce4c3f96f27fa0',
+    'inspection-platform-product_star-network',
+    'redis-mcp-150.env', 'redis-mcp-123.env',
+    'docker run --rm -i', '--env-file',
+  ]) {
+    assert.ok(script.includes(needle), needle);
+  }
+  assert.ok(!/AUTH_TOKEN|MCP_HTTP|streamable-http/.test(script), 'stdio 启动器不应包含 HTTP/令牌');
   const readme = readFileSync(join(moduleDir, 'README.md'), 'utf8');
   assert.ok(/^\|\s*`mysql`\s*\|/m.test(readme));
+  assert.ok(readme.includes('redis-150') && readme.includes('redis-123'));
   for (const link of ['docs/deployment.md', 'docs/access.md', 'docs/access/codex.md', 'docs/access/magpie.md', '../skywalking/docs/mcp.md']) {
     assert.ok(readme.includes('(' + link + ')'), link);
     assert.ok(existsSync(join(moduleDir, link)), link);
   }
   const deployment = readFileSync(join(moduleDir, 'docs/deployment.md'), 'utf8');
   for (const key of Object.keys(defaults)) assert.ok(deployment.includes('`' + key + '`'), key);
+  for (const needle of ['6.5 Redis stdio MCP', 'redis-mcp.sh', 'redis-mcp-150.env', 'redis-mcp-123.env', '53 个工具']) {
+    assert.ok(deployment.includes(needle), needle);
+  }
   const access = readFileSync(join(moduleDir, 'docs/access.md'), 'utf8');
-  for (const needle of ['http://127.0.0.1:18084/mcp', 'MYSQL_MCP_TOKEN', 'execute_sql_b_inspection_platform_150', 'execute_sql_b_detect_123', '28 个工具']) {
+  for (const needle of ['http://127.0.0.1:18084/mcp', 'MYSQL_MCP_TOKEN', 'execute_sql_b_inspection_platform_150', 'execute_sql_b_detect_123', '28 个工具',
+    'redis-mcp.sh', 'redis-150', 'redis-123', '53 个工具']) {
     assert.ok(access.includes(needle), needle);
   }
   for (const file of ['docs/access/codex.md', 'docs/access/magpie.md']) {
@@ -191,5 +208,13 @@ test('服务子目录按服务收敛，不预建占位服务；README/部署与�
     for (const key of ['mysql', 'MYSQL_MCP_TOKEN', '_150', '_123']) {
       assert.ok(text.includes(key), file + ':' + key);
     }
+  }
+  const codex = readFileSync(join(moduleDir, 'docs/access/codex.md'), 'utf8');
+  for (const needle of ['redis-150', 'redis-123', 'redis-mcp.sh', 'C:/Windows/System32/OpenSSH/ssh.exe', 'mcp/magpie/hub/codex']) {
+    assert.ok(codex.includes(needle), 'codex:' + needle);
+  }
+  const magpie = readFileSync(join(moduleDir, 'docs/access/magpie.md'), 'utf8');
+  for (const needle of ['magpie library mcp add redis-150', 'magpie library mcp add redis-123', '--local --', 'transport: stdio', 'magpie gives Codex no server called redis-150']) {
+    assert.ok(magpie.includes(needle), 'magpie:' + needle);
   }
 });
