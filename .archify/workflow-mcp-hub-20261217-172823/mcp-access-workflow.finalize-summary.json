@@ -1,41 +1,55 @@
 {
   "schemaVersion": 1,
-  "ok": true,
+  "ok": false,
   "command": "finalize",
-  "status": "pass",
+  "status": "fail",
   "type": "workflow",
   "quality": "showcase",
   "specification": {
-    "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
-    "sha256": "69f8191844831f49ba3c09d5125ac4be7c51fa692aeba0b5e5d32e7997d73610",
-    "bytes": 9946
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
+    "sha256": "5ae20f57836c6fa1ed5489b68d8594d5310e74908f4b98443a0cfe4dcbb9471c",
+    "bytes": 13457
   },
   "artifact": {
-    "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
-    "sha256": "595ce38e75a5ebe6e72ff88b435ffeeb9b71a519349332c0671c0795309252c8",
-    "bytes": 953865
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+    "sha256": "e79ae4447a7beb8cea4f6bbdc3bac9e01cbfd17336643998bb4b8e74e5573a70",
+    "bytes": 965346
   },
   "gates": {
     "validate": "pass",
     "deliver": "pass",
     "check": "pass",
-    "browser-check": "pass"
+    "browser-check": "fail"
   },
-  "diagnostics": [],
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json\".",
+      "subject": {
+        "artifact": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "evidencePath": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-sidecar-path-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
   "diagnosticSummary": {
-    "total": 0,
-    "shown": 0,
+    "total": 1,
+    "shown": 1,
     "truncated": false
   },
   "evidence": {
-    "receipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize.json",
-    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize-summary.json",
-    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json"
-  },
-  "repositoryReferences": {
-    "status": "verified",
-    "revision": "d23deecc968318c5db32fe42dab969e36faa308d",
-    "count": 20
+    "receipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize.json",
+    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize-summary.json",
+    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json"
   },
   "update": {
     "status": "current",
@@ -48,9 +62,9 @@
     "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 3412,
+  "durationMs": 1915,
   "browserCheck": {
     "requested": true,
-    "ran": true
+    "ran": false
   }
 }

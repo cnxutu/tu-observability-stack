@@ -35,6 +35,8 @@ services:
       DBHUB_HOST: 0.0.0.0
       # HTTP Bearer 令牌（.env 的 MYSQL_MCP_AUTH_TOKEN，一个令牌同时覆盖两个节点）；/healthz 免鉴权，其余 POST /mcp 需该令牌。
       DBHUB_AUTH_TOKEN: ${MYSQL_MCP_AUTH_TOKEN:?set MYSQL_MCP_AUTH_TOKEN}
+      # 允许的 Host（DNS rebinding 保护）：默认空，仅允许 loopback/本机；内网直连时由 .env 的 MYSQL_MCP_ALLOWED_HOSTS 设为绑定 IP，不写端口、不要用 *。
+      DBHUB_ALLOWED_HOSTS: ${MYSQL_MCP_ALLOWED_HOSTS:-}
       # 容器时区，配合 dbhub.toml 的 timezone="+08:00" 解释 DATETIME 并正确计算 NOW()。
       TZ: Asia/Shanghai
       # dbhub.toml 中 ${MCP_DB_150_*} 与 ${MCP_DB_123_*} 的插值来源；值来自 .env 对应前缀变量。
@@ -46,7 +48,7 @@ services:
       MCP_DB_123_PASSWORD: ${MYSQL_MCP_DB_123_PASSWORD:?set MYSQL_MCP_DB_123_PASSWORD}
     # 覆盖镜像默认入口参数：只加载挂载的 TOML，不自动发现其它 source。
     command: ['--config', '/app/dbhub.toml']
-    # 默认只绑定宿主机 loopback，经 SSH 隧道访问；如获准改绑内网 IP，须另批端口暴露并配置 DBHUB_ALLOWED_HOSTS。
+    # 模板默认绑定宿主机 loopback（经 SSH 隧道访问）；开发测试环境获准改绑内网 IP 时，在 .env 同时设置 MYSQL_MCP_BIND_IP 与 MYSQL_MCP_ALLOWED_HOSTS（容器内映射 DBHUB_ALLOWED_HOSTS）。
     ports:
       - '${MYSQL_MCP_BIND_IP:-127.0.0.1}:${MYSQL_MCP_PORT:-18084}:8080'
     volumes:

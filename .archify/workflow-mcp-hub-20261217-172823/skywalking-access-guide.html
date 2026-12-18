@@ -11,16 +11,18 @@
   <div class="page guide-page">
     <nav class="guide-nav" aria-label="返回导航">
       <a href="./mcp-access-workflow.html">← 返回 MCP 接入流程</a>
+      <a href="./mcp-protocol-history.html">MCP 协议背景</a>
+      <a href="./mcp-http-access-modes.html">隧道 vs 直连</a>
       <a href="./index.html">总览</a>
     </nav>
 
     <header class="guide-hero">
       <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>SkyWalking · Horizon UI 1.1.0</div>
       <h1>SkyWalking MCP 接入指引</h1>
-      <p>Horizon UI 1.1.0 内置 Streamable HTTP MCP（<code>POST /api/mcp</code>）。客户端通过 SSH 隧道访问 UI，使用 Bearer token 与 <code>mcp-viewer</code> 只读角色查询 OAP / BanyanDB 的 trace。</p>
+      <p>Horizon UI 1.1.0 内置 Streamable HTTP MCP（<code>POST /api/mcp</code>）。当前开发测试环境直接访问 <code>http://192.168.1.150:18081/api/mcp</code>，使用 Bearer token 与 <code>mcp-viewer</code> 只读角色查询 OAP / BanyanDB 的 trace；不需要本地 SSH 隧道。</p>
       <div class="guide-meta">
         <span>传输：Streamable HTTP</span>
-        <span>端点：<code>http://127.0.0.1:18082/api/mcp</code></span>
+        <span>端点：<code>http://192.168.1.150:18081/api/mcp</code></span>
         <span>认证：Bearer 令牌</span>
         <span>角色：mcp-viewer（viewer）</span>
       </div>
@@ -31,34 +33,46 @@
       <div class="step-card">
         <div class="fact-grid">
           <div class="fact"><b>观测栈</b><span>150 上独立 Compose project <code>skw</code>：BanyanDB + OAP + Horizon UI 已运行健康</span></div>
-          <div class="fact"><b>UI 绑定</b><span>默认 <code>127.0.0.1:18081</code>；若 <code>UI_BIND_IP</code> 改为内网 IP，隧道目的地址必须同步使用该 IP</span></div>
+          <div class="fact"><b>UI 绑定</b><span>当前环境 <code>UI_BIND_IP=192.168.1.150</code> 绑定 <code>192.168.1.150:18081</code>（模板默认 <code>127.0.0.1:18081</code>）；当前直连不需要隧道</span></div>
           <div class="fact"><b>MCP 配置</b><span><code>config/horizon.yaml</code> 中 <code>mcp.enabled: true</code>；<code>mcp-viewer</code> 只读角色</span></div>
           <div class="fact"><b>令牌</b><span>目标机 <code>/home/data/skw/.mcp-viewer-token</code> 经受保护通道复制到本机受限目录（脚本默认 <code>%USERPROFILE%\.config\mcp-hub\skywalking-mcp.token</code>）</span></div>
           <div class="fact"><b>令牌变量</b><span>客户端环境变量 <code>SKYWALKING_MCP_TOKEN</code>；不写进配置文件明文、命令历史或会话</span></div>
-          <div class="fact"><b>SSH 别名</b><span>本机已配置到 150 的 SSH 别名（下方用 <code>&lt;150的SSH别名&gt;</code> 占位）</span></div>
+          <div class="fact"><b>SSH 别名</b><span>仅用于取令牌（下方用 <code>&lt;150的SSH别名&gt;</code> 占位）；HTTP MCP 直连不需要隧道</span></div>
         </div>
         <div class="tip">Horizon MCP 不接受浏览器 Cookie，也不使用管理员密码；<code>GET /api/mcp</code> 返回 405 属预期，MCP 请求为 <code>POST /api/mcp</code>。</div>
       </div>
     </section>
 
     <section class="guide-section" aria-labelledby="init-title">
-      <h2 id="init-title">第 0 步：首次启用或首次部署时准备 MCP 凭据</h2>
+      <h2 id="init-title">第 0 步：按服务端状态准备 MCP 凭据</h2>
+      <p>开始前先判断目标机 150 的 SkyWalking 观测栈处于哪种状态；不同状态只做对应小节，不要跳过判断直接执行 <code>init-mcp.py</code>。</p>
+
       <div class="step-card">
-        <p>如果目标机还没有 <code>secrets/api-tokens.json</code> 与 <code>.mcp-viewer-token</code>，先按部署手册取得操作授权并备份 <code>compose.yaml</code>、<code>config/horizon.yaml</code>、<code>.env</code>，然后在 <code>/home/data/skw</code> 执行：</p>
+        <div class="step-head"><span class="step-no">A</span><h3>目标机还没有部署 SkyWalking</h3></div>
+        <p>先在目标机按 <code>skywalking/DEPLOYMENT.md</code> 完成首次部署：准备 <code>/home/data/skw</code>、固定镜像（BanyanDB 0.11.0 / OAP 11.1.0 / Horizon UI 1.1.0）、配置 <code>config/horizon.yaml</code> 与 <code>.env</code>（管理员 Argon2id 哈希、业务网络、UI 绑定）、目录权限，并在首次启用 MCP 时执行 <code>scripts/init-mcp.py</code>，再按部署手册启动 BanyanDB → OAP → UI 并验收。</p>
+        <p>完成部署且目标机已有 <code>secrets/api-tokens.json</code> 与 <code>.mcp-viewer-token</code> 后，回到下面“情况 B”的获取本机令牌步骤继续，不要在本页重复执行部署命令。</p>
+        <div class="tip">部署尚未完成时，本页第 1 步的直连验证和后续 MCP 接入都无法工作；部署步骤与授权边界以 <code>skywalking/DEPLOYMENT.md</code> 为准。</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-head"><span class="step-no">B</span><h3>目标机已部署 SkyWalking，准备接入 MCP</h3></div>
+        <p><strong>B1. 已部署观测栈，但尚未启用 MCP（还没有 <code>secrets/api-tokens.json</code> 或 <code>.mcp-viewer-token</code>）：</strong>按部署手册取得操作授权并备份 <code>compose.yaml</code>、<code>config/horizon.yaml</code>、<code>.env</code>，在 <code>/home/data/skw</code> 执行：</p>
         <div class="code-block">
           <div class="code-head"><span>目标机 150（Bash）</span><button class="copy-btn" type="button">复制</button></div>
           <pre>python3 scripts/init-mcp.py --root /home/data/skw
 docker compose --env-file .env -f compose.yaml config --quiet
 docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wait --wait-timeout 90 ui</pre>
         </div>
-        <p>脚本生成 <code>HORIZON_MCP_VIEWER_HASH</code>、<code>secrets/api-tokens.json</code>（0700/0600）和 <code>.mcp-viewer-token</code>（0600），拒绝覆盖已有凭据。随后把 <code>.mcp-viewer-token</code> 通过 SCP 等受保护通道保存到本机受限目录，脚本默认路径为 <code>%USERPROFILE%\.config\mcp-hub\skywalking-mcp.token</code>。</p>
-        <div class="warn">该步骤会修改 <code>.env</code> 并创建凭据，属于需要授权的写操作；已有凭据时不要重复运行或覆盖，先检查现有文件。</div>
-        <p>本地令牌即目标机生成的 <code>.mcp-viewer-token</code> 原始内容（对应客户端变量 <code>SKYWALKING_MCP_TOKEN</code>，与管理员密码不同）：通过 SCP 等受保护通道复制到本机受限文件，不要用 <code>cat</code> / <code>type</code> 打印内容。</p>
+        <p>脚本生成 <code>HORIZON_MCP_VIEWER_HASH</code>、<code>secrets/api-tokens.json</code>（0700/0600）和 <code>.mcp-viewer-token</code>（0600），拒绝覆盖已有凭据。已有凭据时不要重复运行或覆盖，直接跳到 B2。</p>
+        <div class="warn">该步骤会修改 <code>.env</code> 并创建凭据，属于需要授权的写操作；已有凭据时先检查现有文件，不要重复运行覆盖。</div>
+
+        <p><strong>B2. 已启用 MCP（已有 <code>.mcp-viewer-token</code>）：</strong>无需修改目标机，直接获取本机令牌。本地令牌即目标机生成的 <code>.mcp-viewer-token</code> 原始内容（对应客户端变量 <code>SKYWALKING_MCP_TOKEN</code>，与管理员密码不同）；通过 SCP 等受保护通道复制到本机受限文件，不要用 <code>cat</code> / <code>type</code> 打印内容。</p>
         <div class="tip">也可以直接下载并执行 <a href="./assets/scripts/prepare-mcp-token.ps1" download><strong>prepare-mcp-token.ps1</strong></a>，一次完成取令牌、写受限文件与设置用户级环境变量（不打印令牌值）：</div>
         <div class="code-block">
           <div class="code-head"><span>PowerShell（下载后执行）</span><button class="copy-btn" type="button">复制</button></div>
           <pre>powershell -NoProfile -ExecutionPolicy Bypass -File .\prepare-mcp-token.ps1 -Service skywalking -SshAlias &lt;150的SSH别名&gt;</pre>
         </div>
+        <p>或手工执行：</p>
         <div class="code-block">
           <div class="code-head"><span>PowerShell（从 150 复制令牌到本机受限文件）</span><button class="copy-btn" type="button">复制</button></div>
           <pre>$tokenDir = Join-Path $env:USERPROFILE '.config\mcp-hub'
@@ -80,16 +94,26 @@ icacls $tokenFile /inheritance:r /grant:r "$($env:USERNAME):(R)" /grant:r "SYSTE
     </section>
 
     <section class="guide-section" aria-labelledby="tunnel-title">
-      <h2 id="tunnel-title">第 1 步：启动 SSH 隧道</h2>
+      <h2 id="tunnel-title">第 1 步：确认直连端点</h2>
       <div class="step-card">
-        <div class="step-head"><span class="step-no">1</span><h3>把本机 18082 转发到 UI 实际绑定的 18081</h3></div>
-        <p>默认 <code>UI_BIND_IP=127.0.0.1</code> 时，<code>&lt;UI实际绑定IP&gt;</code> 就是 <code>127.0.0.1</code>：</p>
+        <div class="step-head"><span class="step-no">1</span><h3>直接访问 150 的 18081，不需要本地监听端口</h3></div>
+        <div class="tip"><strong>当前环境说明：</strong>150 的 <code>/home/data/skw/.env</code> 已设置 <code>UI_BIND_IP=192.168.1.150</code>（<code>skywalking/.env.example</code> 模板默认是 <code>127.0.0.1</code>），UI 监听 <code>192.168.1.150:18081</code>。本机直接连接，不需要启动 <code>ssh -N -L</code> 隧道，本地也不再监听 18082。</div>
+        <p>先只读核对 150 上实际监听地址，不要假设是 <code>127.0.0.1</code>：</p>
         <div class="code-block">
-          <div class="code-head"><span>PowerShell / Bash</span><button class="copy-btn" type="button">复制</button></div>
-          <pre>ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18082:&lt;UI实际绑定IP&gt;:18081 &lt;150的SSH别名&gt;</pre>
+          <div class="code-head"><span>PowerShell（只读核对）</span><button class="copy-btn" type="button">复制</button></div>
+          <pre>ssh &lt;150的SSH别名&gt; "grep -E '^(UI_BIND_IP|UI_PORT)=' /home/data/skw/.env; docker ps --filter name=skw-ui-1 --format '{{.Ports}}'"</pre>
         </div>
-        <p>保持该终端运行。MCP 地址为 <code>http://127.0.0.1:18082/api/mcp</code>。若仅在可信内网访问，也可直接用 <code>http://&lt;UI实际绑定IP&gt;:18081/api/mcp</code>；跨不可信网络必须使用隧道或 HTTPS。</p>
-        <p>可在浏览器验证 UI 首页：<code>http://127.0.0.1:18082</code>；<code>/api/health</code> 应返回 200。</p>
+        <p>在本机直连验证（绕过系统代理）：</p>
+        <div class="code-block">
+          <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button">复制</button></div>
+          <pre>curl.exe --noproxy '*' http://192.168.1.150:18081/api/health</pre>
+        </div>
+        <p>应返回 <code>200</code>。MCP 地址为 <code>http://192.168.1.150:18081/api/mcp</code>；浏览器 UI 首页为 <code>http://192.168.1.150:18081</code>。若返回 <code>Connection refused</code>，核对 <code>UI_BIND_IP</code> 与 150 的监听端口（<code>ss -ltn | grep 18081</code>）。当前环境使用 HTTP 明文传 Bearer 令牌，仅限可信内网；跨不可信网络应使用隧道或 HTTPS。</p>
+        <div class="tip">直连不通或需要回退时：若目标机为模板默认 <code>UI_BIND_IP=127.0.0.1</code>，保持 SSH 隧道并使用 <code>http://127.0.0.1:18082/api/mcp</code>；若绑定内网 IP，隧道目的地址必须写实际绑定 IP。用错地址会看到 <code>channel ... open failed: connect failed: Connection refused</code>。为什么当前直连、两种模式差异见 <a href="./mcp-http-access-modes.html">Streamable HTTP：隧道 vs 直连</a>。</div>
+        <div class="code-block">
+          <div class="code-head"><span>PowerShell / Bash（仅备用隧道）</span><button class="copy-btn" type="button">复制</button></div>
+          <pre>ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18082:127.0.0.1:18081 &lt;150的SSH别名&gt;</pre>
+        </div>
       </div>
     </section>
 
@@ -103,7 +127,7 @@ icacls $tokenFile /inheritance:r /grant:r "$($env:USERNAME):(R)" /grant:r "SYSTE
           <div class="code-block">
             <div class="code-head"><span>~/.codex/config.toml</span><button class="copy-btn" type="button">复制</button></div>
             <pre>[mcp_servers.skywalking]
-url = "http://127.0.0.1:18082/api/mcp"
+url = "http://192.168.1.150:18081/api/mcp"
 bearer_token_env_var = "SKYWALKING_MCP_TOKEN"
 startup_timeout_sec = 30
 tool_timeout_sec = 120</pre>
@@ -122,9 +146,9 @@ codex</pre>
           <p>SkyWalking 文档已记录 Codex / 其他 HTTP MCP；Magpie 沿用 URI 服务器的 Library 语法（与 <code>mysql</code> 一致），首次使用先按 <code>magpie library mcp --help</code> 核对当前版本参数：</p>
           <div class="code-block">
             <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button">复制</button></div>
-            <pre>magpie library mcp add skywalking http://127.0.0.1:18082/api/mcp 'header=Authorization=Bearer ${SKYWALKING_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local</pre>
+            <pre>magpie library mcp add skywalking http://192.168.1.150:18081/api/mcp 'header=Authorization=Bearer ${SKYWALKING_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local</pre>
           </div>
-          <p><code>agents=codex</code> 改为实际 agent 名；Magpie 进程需能访问本机隧道并看到 <code>SKYWALKING_MCP_TOKEN</code>。<code>--local</code> 避免带令牌头的配置同步到其他电脑。</p>
+          <p><code>agents=codex</code> 改为实际 agent 名；Magpie 进程需能访问直连端点 <code>192.168.1.150:18081</code> 并看到 <code>SKYWALKING_MCP_TOKEN</code>。<code>--local</code> 避免带令牌头的配置同步到其他电脑。</p>
           <p>加完条目或切换 router 后重启 Magpie（退出托盘/应用再打开），再重开 Codex 会话；可用以下命令检查配置：</p>
           <div class="code-block">
             <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button">复制</button></div>
@@ -134,7 +158,7 @@ magpie library sync</pre>
           <div class="warn">如果在 <code>cmd.exe</code> 中执行：PowerShell 的单引号在 cmd 里不是引号，<code>'header=...'</code> 会被拆成多个参数并报 <code>magpie: a server by URL takes nothing after it</code>。请改用 PowerShell，或在 cmd.exe 中用双引号包住整个 header 参数（cmd 不会展开 <code>${...}</code>）：</div>
           <div class="code-block">
             <div class="code-head"><span>cmd.exe 等价命令</span><button class="copy-btn" type="button">复制</button></div>
-            <pre>magpie library mcp add skywalking http://127.0.0.1:18082/api/mcp "header=Authorization=Bearer ${SKYWALKING_MCP_TOKEN}" agents=hermes timeout=30 call-timeout=120 --local</pre>
+            <pre>magpie library mcp add skywalking http://192.168.1.150:18081/api/mcp "header=Authorization=Bearer ${SKYWALKING_MCP_TOKEN}" agents=hermes timeout=30 call-timeout=120 --local</pre>
           </div>
           <p><code>show</code> 输出可能回显请求头，不要把完整输出贴到会话或日志。</p>
         </div>
@@ -167,11 +191,11 @@ codex mcp remove skywalking
 magpie library mcp rm skywalking
 magpie library sync</pre>
         </div>
-        <p>停止隧道终端。完整回退：恢复本次备份的 Compose、Horizon 配置及 <code>.env</code>，再仅重建 <code>ui</code>；保留凭据文件直到确认不再使用，不自动删除数据。禁用所有 MCP 可在配置中设置 <code>mcp.enabled: false</code> 并仅更新 UI，但这不等同于撤销 token。</p>
+        <p>如使用备用 loopback 隧道，停止隧道终端。完整回退：恢复本次备份的 Compose、Horizon 配置及 <code>.env</code>，再仅重建 <code>ui</code>；保留凭据文件直到确认不再使用，不自动删除数据。禁用所有 MCP 可在配置中设置 <code>mcp.enabled: false</code> 并仅更新 UI，但这不等同于撤销 token。</p>
       </div>
     </section>
 
-    <div class="source-note">依据：<code>skywalking/docs/mcp.md</code>（首次启用、隧道、Codex / HTTP MCP 接入、验证与回退）、<code>skywalking/README.md</code>、<code>skywalking/config/horizon.yaml</code>；Magpie 命令沿用 URL 服务器语法，首次接入按当前 Magpie 版本核对。</div>
+    <div class="source-note">依据：<code>skywalking/docs/mcp.md</code>（首次启用、直连与备用隧道、Codex / HTTP MCP 接入、验证与回退）、<code>skywalking/README.md</code>、<code>skywalking/config/horizon.yaml</code>；Magpie 命令沿用 URL 服务器语法，首次接入按当前 Magpie 版本核对。</div>
   </div>
   <script src="./assets/guide.js"></script>
 </body>

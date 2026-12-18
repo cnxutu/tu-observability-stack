@@ -70,6 +70,7 @@ test('单 DBHub 服务 mysql 承载两个节点：仅 loopback 18084、外部网
   assert.equal(service.environment.DBHUB_HOST, '0.0.0.0');
   assert.equal(service.environment.TZ, 'Asia/Shanghai');
   assert.equal(service.environment.DBHUB_AUTH_TOKEN, testEnv.MYSQL_MCP_AUTH_TOKEN);
+  assert.equal(service.environment.DBHUB_ALLOWED_HOSTS, '');
   assert.equal(service.environment.MCP_DB_150_HOST, defaults.MYSQL_MCP_DB_150_HOST);
   assert.equal(service.environment.MCP_DB_150_USER, defaults.MYSQL_MCP_DB_150_USER);
   assert.equal(service.environment.MCP_DB_150_PASSWORD, testEnv.MYSQL_MCP_DB_150_PASSWORD);
@@ -86,6 +87,7 @@ test('环境模板不含真实凭据、固定镜像版本，变量按 MYSQL_MCP_
     assert.equal(defaults[key], '', key);
   }
   assert.equal(defaults.MYSQL_MCP_BIND_IP, '127.0.0.1');
+  assert.equal(defaults.MYSQL_MCP_ALLOWED_HOSTS, '');
   assert.equal(defaults.MYSQL_MCP_PORT, '18084');
   assert.equal(defaults.MYSQL_MCP_DB_150_HOST, 'mysql');
   assert.equal(defaults.MYSQL_MCP_DB_123_HOST, '192.168.1.123');
@@ -117,12 +119,13 @@ test('缺少任一必填变量时拒绝渲染', () => {
   }
 });
 
-test('外部环境可覆盖单服务绑定地址、端口和内存上限', () => {
-  const model = rendered({ MYSQL_MCP_BIND_IP: '192.0.2.10', MYSQL_MCP_PORT: '19084', MYSQL_MCP_MEMORY_LIMIT: '512m' });
+test('外部环境可覆盖单服务绑定地址、允许 Host、端口和内存上限', () => {
+  const model = rendered({ MYSQL_MCP_BIND_IP: '192.0.2.10', MYSQL_MCP_ALLOWED_HOSTS: '192.0.2.10', MYSQL_MCP_PORT: '19084', MYSQL_MCP_MEMORY_LIMIT: '512m' });
   const [port] = model.services.mysql.ports;
   assert.equal(port.host_ip, '192.0.2.10');
   assert.equal(port.published, '19084');
   assert.equal(port.target, 8080);
+  assert.equal(model.services.mysql.environment.DBHUB_ALLOWED_HOSTS, '192.0.2.10');
   assert.ok(model.services.mysql.mem_limit >= 512 * 1024 * 1024);
 });
 
@@ -199,7 +202,7 @@ test('服务子目录按服务收敛，不预建占位服务；README/部署与�
     assert.ok(deployment.includes(needle), needle);
   }
   const access = readFileSync(join(moduleDir, 'docs/access.md'), 'utf8');
-  for (const needle of ['http://127.0.0.1:18084/mcp', 'MYSQL_MCP_TOKEN', 'execute_sql_b_inspection_platform_150', 'execute_sql_b_detect_123', '28 个工具',
+  for (const needle of ['http://192.168.1.150:18084/mcp', 'http://127.0.0.1:18084/mcp', 'MYSQL_MCP_TOKEN', 'execute_sql_b_inspection_platform_150', 'execute_sql_b_detect_123', '28 个工具',
     'redis-mcp.sh', 'redis-150', 'redis-123', '53 个工具']) {
     assert.ok(access.includes(needle), needle);
   }

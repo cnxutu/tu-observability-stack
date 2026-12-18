@@ -92,6 +92,8 @@ docker compose --env-file .env -f compose.yaml up -d --no-deps --pull never --wa
 
 回退时把 UI_BIND_IP 恢复为 127.0.0.1，再执行相同的仅 UI 更新命令。切换到内网 IP 后，原先指向远端 127.0.0.1 的隧道不再适用；如仍使用隧道，其目标应改为实际绑定 IP。UI 重建会清除内存中的登录会话，需要重新登录，OAP/BanyanDB 和业务服务不需要重建。
 
+当前 150 部署环境的 `/home/data/skw/.env` 已设置 `UI_BIND_IP=192.168.1.150`（`skywalking/.env.example` 模板默认仍是 `127.0.0.1`），因此该环境直接把 MCP URL 配成 `http://192.168.1.150:18081/api/mcp` 即可内网直连，不需要本地 SSH 隧道；模板默认 loopback 的新环境或回退场景才使用隧道，且隧道目标必须写实际绑定 IP（不能写远端 `127.0.0.1:18081`，否则会报 `Connection refused`），详见 [docs/mcp.md](docs/mcp.md) 的“本地连接”。
+
 ## 部署前检查与准备
 
 1. 重新核对资源余量、Swap 活动、磁盘类型/余量、UI 端口、Docker 网络和现有业务健康基线。若业务已有 unhealthy，不将其自动归因于 Agent；先取得一个安全只读接口的基线。

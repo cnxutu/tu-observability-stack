@@ -12,9 +12,9 @@
     <header class="hero">
       <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>tu-observability-stack · 本地静态总览</div>
       <h1>MCP 接入说明</h1>
-      <p class="lead">MCP Hub（MySQL / Redis）与 SkyWalking 的客户端接入、当前部署形态、部署与更新流程，以及后续中间件接入的演化方向。点击卡片进入可交互流程图，图内保留返回本页的入口。</p>
+      <p class="lead">先了解 MCP 从 stdio 到 HTTP+SSE 再到 Streamable HTTP 的协议背景，以及 Streamable HTTP 的内网直连与 SSH 隧道两种接入模式；再看 MCP Hub（MySQL / Redis）与 SkyWalking 的客户端接入、当前部署形态、部署与更新流程，以及后续中间件接入的演化方向。当前开发测试环境已改为 150 内网直连，不再需要本地 SSH 隧道。</p>
       <div class="hero-meta">
-        <span>源码版本 <code>d23deec</code></span>
+        <span>2 篇背景说明</span>
         <span>4 张可交互图</span>
         <span>离线静态页</span>
         <span>引用为仓库内本地相对路径</span>
@@ -46,12 +46,57 @@
 
     <nav class="quick-nav" aria-label="页面导航">
       <span class="quick-nav-label">本页目录</span>
+      <a href="#background">协议背景</a>
       <a href="#flow">流程与部署</a>
       <a href="#evolution">后续演化</a>
       <a href="#boundary">阅读边界</a>
     </nav>
 
     <main>
+      <section id="background" class="section" aria-labelledby="background-title">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">00 — 背景</div>
+            <h2 id="background-title">MCP 协议背景与接入形式</h2>
+          </div>
+          <p>先了解协议演进和 HTTP 接入模式，再进入具体流程图与接入指引。</p>
+        </div>
+
+        <div class="card-grid">
+          <a class="diagram-card accent-cyan" href="./mcp-protocol-history.html" data-learning="protocol">
+            <div class="card-top">
+              <span class="tag">背景 / Protocol</span>
+              <span class="card-no">A</span>
+            </div>
+            <h3>MCP 协议演进：stdio → SSE → Streamable HTTP</h3>
+            <p>了解 MCP 传输形式为什么从本地 stdio 发展到远程 HTTP，再到 Streamable HTTP；对比三种形式的优缺点、连接方式、鉴权与适用场景，并说明本环境为什么 Redis 用 stdio、MySQL / SkyWalking 用 Streamable HTTP。</p>
+            <ul class="chips" aria-label="要点">
+              <li>stdio 本地进程</li>
+              <li>HTTP+SSE 旧传输</li>
+              <li>Streamable HTTP</li>
+              <li>优缺点对比</li>
+            </ul>
+            <span class="card-open">查看协议背景 <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="diagram-card accent-violet" href="./mcp-http-access-modes.html" data-learning="modes">
+            <div class="card-top">
+              <span class="tag">接入模式 / Mode</span>
+              <span class="card-no">B</span>
+            </div>
+            <h3>Streamable HTTP：内网直连 vs SSH 隧道</h3>
+            <p>同一个 Streamable HTTP + Bearer 令牌，为什么有“直接访问 150 内网 IP”和“本机 ssh -N -L 隧道转发”两种路径？用流程图对比网络路径、本地监听、安全边界、运行成本与切换/回退要点；当前环境已使用直连。</p>
+            <ul class="chips" aria-label="要点">
+              <li>150 内网直连</li>
+              <li>SSH 隧道</li>
+              <li>本地监听开销</li>
+              <li>流程与切换</li>
+            </ul>
+            <span class="card-open">查看模式对比 <span aria-hidden="true">→</span></span>
+          </a>
+        </div>
+      </section>
+
       <section id="flow" class="section" aria-labelledby="flow-title">
         <div class="section-head">
           <div>
@@ -68,9 +113,9 @@
               <span class="card-no">01</span>
             </div>
             <h3>MCP 接入流程</h3>
-            <p>从准备与客户端选择，到隧道 / stdio 拉起、工具调用与验收，覆盖 mysql（Streamable HTTP / DBHub）、redis（stdio）与 SkyWalking（Streamable HTTP / Horizon MCP）三条接入路径；图内三个通道起始节点可点击查看 Codex / Magpie 接入指引。</p>
+            <p>从准备与客户端选择，到直连端点确认 / stdio 拉起、工具调用与验收，覆盖 mysql（Streamable HTTP / DBHub）、redis（stdio）与 SkyWalking（Streamable HTTP / Horizon MCP）三条接入路径；图内三个通道起始节点可点击查看 Codex / Magpie 接入指引。</p>
             <ul class="chips" aria-label="要点">
-              <li>SSH 隧道 18084 / 18082</li>
+              <li>直连 150:18084 / 150:18081</li>
               <li>SSH stdio</li>
               <li>Bearer 令牌</li>
               <li>mcp-viewer 只读</li>
@@ -86,11 +131,11 @@
             <h3>当前部署拓扑（mcp-hub + SkyWalking）</h3>
             <p>150 / 123 主机上的容器、脚本、网络与端口关系：常驻 DBHub、按会话 redis 启动器、独立 Compose project <code>skw</code>，以及业务 Java Agent 探针 → OAP → BanyanDB 的数据链路与日志边界。</p>
             <ul class="chips" aria-label="要点">
-              <li>DBHub :18084</li>
+              <li>DBHub 直连 :18084</li>
               <li>redis-mcp.sh</li>
               <li>skw-oap / BanyanDB / UI</li>
               <li>Agent → OAP → BanyanDB</li>
-              <li>不新增宿主机端口</li>
+              <li>当前开发测试内网直连</li>
             </ul>
             <span class="card-open">打开拓扑图 <span aria-hidden="true">→</span></span>
           </a>
@@ -159,7 +204,7 @@
           </div>
           <div class="note-card">
             <h3>凭据与端口约定</h3>
-            <p>凭据文件仅保留在目标机并设 0600；MySQL 仅发布 loopback 18084，SkyWalking UI 默认仅 loopback 18081，均通过 SSH 隧道访问。</p>
+            <p>凭据文件仅保留在目标机并设 0600；当前开发测试环境 DBHub 与 SkyWalking 分别直连 <code>192.168.1.150:18084</code> / <code>192.168.1.150:18081</code>（HTTP 明文，仅可信内网）；模板默认仍是 loopback，可用 SSH 隧道回退。</p>
           </div>
         </div>
       </section>

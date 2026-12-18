@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Streamable HTTP 接入模式 · 内网直连与 SSH 隧道</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+</head>
+<body>
+  <div class="page guide-page learn-page">
+    <nav class="guide-nav" aria-label="返回导航">
+      <a href="./index.html">← 返回总览</a>
+      <a href="./mcp-protocol-history.html">MCP 协议背景</a>
+      <a href="./mcp-access-workflow.html">MCP 接入流程</a>
+    </nav>
+
+    <header class="guide-hero">
+      <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Streamable HTTP · 接入模式</div>
+      <h1>Streamable HTTP：内网直连与 SSH 隧道</h1>
+      <p>两种模式都使用 Streamable HTTP 和 Bearer 令牌，区别只在客户端到 150 服务的网络路径。当前开发测试环境已经改为“内网直连”：DBHub 与 SkyWalking 都由客户端直接访问 150 内网 IP，本地不再需要监听 18084 / 18082，也不需要一直开 SSH 隧道进程。</p>
+      <div class="guide-meta">
+        <span>当前环境：直连</span>
+        <span>DBHub：<code>192.168.1.150:18084</code></span>
+        <span>SkyWalking：<code>192.168.1.150:18081</code></span>
+        <span>适用：开发测试可信内网</span>
+      </div>
+    </header>
+
+    <section class="learn-section" aria-labelledby="direct-title">
+      <h2 id="direct-title">模式 A：内网直连（当前环境）</h2>
+      <p>150 上的 HTTP MCP 服务直接绑定服务器内网 IP，客户端通过局域网访问该 IP；服务端配置鉴权令牌与 Host 允许项，不需要本机启动任何转发进程。</p>
+      <div class="flow-figure">
+        <div class="flow-title">直连流程：客户端直接请求 150 内网 IP</div>
+        <div class="flow-row">
+          <div class="flow-node accent-cyan">本机 Magpie / Codex<small>只配置 MCP URL + Bearer 令牌环境变量</small></div>
+          <div class="flow-arrow">→ HTTP（内网）→</div>
+          <div class="flow-node accent-green">150 · DBHub<small>192.168.1.150:18084 · /mcp</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">150 / 123 MySQL<small>只读 source 与工具</small></div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-node accent-cyan">本机 Magpie / Codex<small>只配置 MCP URL + Bearer 令牌环境变量</small></div>
+          <div class="flow-arrow">→ HTTP（内网）→</div>
+          <div class="flow-node accent-green">150 · Horizon UI<small>192.168.1.150:18081 · /api/mcp</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">OAP → BanyanDB<small>trace 只读查询</small></div>
+        </div>
+        <p class="flow-note">本机没有 18084 / 18082 监听，没有 ssh.exe 隧道进程；客户端直连 150 的端口。</p>
+      </div>
+      <div class="fact-grid">
+        <div class="fact"><b>DBHub 当前 URL</b><span><code>http://192.168.1.150:18084/mcp</code></span></div>
+        <div class="fact"><b>SkyWalking 当前 URL</b><span><code>http://192.168.1.150:18081/api/mcp</code></span></div>
+        <div class="fact"><b>DBHub 服务端配置</b><span><code>MYSQL_MCP_BIND_IP=192.168.1.150</code> 与 <code>MYSQL_MCP_ALLOWED_HOSTS=192.168.1.150</code>（容器内 <code>DBHUB_ALLOWED_HOSTS</code>）</span></div>
+        <div class="fact"><b>SkyWalking 服务端配置</b><span><code>UI_BIND_IP=192.168.1.150</code>，UI 监听 18081</span></div>
+      </div>
+      <div class="tip"><strong>安全边界：</strong>内网直连使用 HTTP 明文发送 Bearer 令牌，适合本仓库当前的开发测试可信内网；不要把端口暴露到不可信网络或生产库。需要跨不可信网络时改为 HTTPS 入口或使用下方 SSH 隧道模式。</div>
+    </section>
+
+    <section class="learn-section" aria-labelledby="tunnel-title">
+      <h2 id="tunnel-title">模式 B：SSH 隧道（模板默认 / 跨网场景）</h2>
+      <p>服务只绑定 150 的 loopback（<code>127.0.0.1</code>），客户端在本机启动 <code>ssh -N -L</code>，由 SSH 客户端在本机监听端口，再经 SSH 加密连接转发到 150 上的目标端口。MCP 客户端只看到本机的 <code>127.0.0.1:18084</code> 或 <code>127.0.0.1:18082</code>。</p>
+      <div class="flow-figure">
+        <div class="flow-title">隧道流程：本地监听端口经 SSH 转发</div>
+        <div class="flow-row">
+          <div class="flow-node accent-cyan">本机 Magpie / Codex<small>URL = http://127.0.0.1:18084/mcp 或 :18082/api/mcp</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node accent-amber">本机 127.0.0.1 端口<small>由 ssh -N -L 进程监听</small></div>
+          <div class="flow-arrow">→ SSH 加密通道 →</div>
+          <div class="flow-node accent-green">150 sshd<small>转发到 127.0.0.1 或内网绑定 IP</small></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">DBHub / Horizon UI<small>服务端可只绑 loopback</small></div>
+        </div>
+        <p class="flow-note">本机必须保持 ssh 进程运行；关闭终端或进程退出后 MCP 立即连接被拒绝。</p>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>PowerShell / Bash（仅备用回退）</span><button class="copy-btn" type="button">复制</button></div>
+        <pre>ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18084:127.0.0.1:18084 -L 127.0.0.1:18082:127.0.0.1:18081 &lt;150的SSH别名&gt;</pre>
+      </div>
+      <p>DBHub 模板默认 <code>MYSQL_MCP_BIND_IP=127.0.0.1</code>，因此模板默认部署需要隧道；SkyWalking 模板默认 <code>UI_BIND_IP=127.0.0.1</code>，同理。若 SkyWalking 绑定的是内网 IP，隧道目标要写实际绑定 IP，否则远端 <code>127.0.0.1:18081</code> 无监听会报 <code>connect failed: Connection refused</code>。</p>
+    </section>
+
+    <section class="learn-section" aria-labelledby="table-title">
+      <h2 id="table-title">两种模式对比</h2>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>内网直连（当前环境）</th>
+            <th>SSH 隧道</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>客户端 URL</td>
+            <td><code>http://192.168.1.150:18084/mcp</code> / <code>http://192.168.1.150:18081/api/mcp</code></td>
+            <td><code>http://127.0.0.1:18084/mcp</code> / <code>http://127.0.0.1:18082/api/mcp</code></td>
+          </tr>
+          <tr>
+            <td>本地监听端口</td>
+            <td>无</td>
+            <td>需要 ssh 进程监听 127.0.0.1:18084 / 18082</td>
+          </tr>
+          <tr>
+            <td>150 服务绑定</td>
+            <td>绑定内网 IP；DBHub 还需允许 Host（<code>MYSQL_MCP_ALLOWED_HOSTS</code>）</td>
+            <td>可只绑定 <code>127.0.0.1</code>，宿主机不暴露内网端口</td>
+          </tr>
+          <tr>
+            <td>传输加密</td>
+            <td>HTTP 明文（仅可信内网）；跨网需 HTTPS</td>
+            <td>SSH 加密本地到 150 的转发链路；client→本机 loopback 为明文</td>
+          </tr>
+          <tr>
+            <td>运行成本</td>
+            <td>低：不用管隧道进程，重启电脑后直接可用</td>
+            <td>需要保持终端/ssh 进程运行；断开会 <code>Connection refused</code></td>
+          </tr>
+          <tr>
+            <td>故障排查</td>
+            <td>检查 150 监听与防火墙、Host 校验、直连 <code>/healthz</code> 或 <code>/api/health</code></td>
+            <td>先确认 ssh 进程/本地端口，再核对远端绑定 IP、转发目标与 <code>ExitOnForwardFailure</code></td>
+          </tr>
+          <tr>
+            <td>适用场景</td>
+            <td>本机与 150 在同一可信开发测试内网，追求低接入成本</td>
+            <td>服务不得暴露内网端口、跨不可信网络或需要加密传输</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="learn-section" aria-labelledby="switch-title">
+      <h2 id="switch-title">切换与回退要点</h2>
+      <div class="step-card">
+        <p><strong>直连 → 回退到隧道：</strong>150 上把 DBHub 的 <code>MYSQL_MCP_BIND_IP</code> 改为 <code>127.0.0.1</code> 并清空 <code>MYSQL_MCP_ALLOWED_HOSTS</code>，只重建 <code>mysql</code>；SkyWalking 把 <code>UI_BIND_IP</code> 改为 <code>127.0.0.1</code> 后只重建 <code>ui</code>。客户端 URL 改为 loopback，并重新启动 SSH 隧道。</p>
+        <p><strong>隧道 → 直连：</strong>DBHub 设置 <code>MYSQL_MCP_BIND_IP=192.168.1.150</code>、<code>MYSQL_MCP_ALLOWED_HOSTS=192.168.1.150</code>（容器内映射 <code>DBHUB_ALLOWED_HOSTS</code>）；SkyWalking 设置 <code>UI_BIND_IP=192.168.1.150</code>。仅重建对应服务，验证 150 监听、客户端健康检查 200、匿名 MCP 401（不是 Host 403）后再把客户端 URL 改为直连并停止本机隧道。</p>
+        <div class="warn">改绑内网 IP 是暴露面变更：当前环境为开发测试内网直连、未配置 HTTPS；不要把服务暴露到不可信网络或生产库。SkyWalking 需确认 <code>UI_BIND_IP</code> 实际值；DBHub 需同时配置 Host 允许项，不要用 <code>*</code> 关闭 DNS rebinding 保护。</div>
+        <div class="button-row">
+          <a class="primary-button" href="./mcp-access-workflow.html">返回 MCP 接入流程 →</a>
+          <a class="secondary-button" href="./mysql-access-guide.html">MySQL 接入指引</a>
+          <a class="secondary-button" href="./skywalking-access-guide.html">SkyWalking 接入指引</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="source-note">依据：当前 150 部署状态与 <code>mcp-hub/docs/access.md</code>、<code>mcp-hub/docs/deployment.md</code>、<code>skywalking/docs/mcp.md</code>；本页说明的是接入路径选择，不替代部署手册的备份、授权与验收步骤。</div>
+  </div>
+  <script src="./assets/guide.js"></script>
+</body>
+</html>

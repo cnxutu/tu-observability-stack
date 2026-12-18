@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.workflow.json",
+    "sha256": "cbc7f31fa8af6e32d59ed36a3d979fed38d0e9ec3e75a7ecd2ccd21d3d842fc4",
+    "bytes": 13825
+  },
+  "artifact": {
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-workflow.html",
+    "sha256": "cc72ebb1f78b62f49248fd5cbe4f9877c9ce66d02c216e7662774db501c6fef1",
+    "bytes": 964799
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\review-direct\\mcp-deployment-workflow.finalize.json",
+    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\review-direct\\mcp-deployment-workflow.finalize-summary.json",
+    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\review-direct\\mcp-deployment-workflow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "d23deecc968318c5db32fe42dab969e36faa308d",
+    "count": 22
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-17T09:50:15.891Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4114,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

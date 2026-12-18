@@ -189,7 +189,7 @@
       "type": "database",
       "label": "验收 HTTP 与只读",
       "sublabel": "tools/list · 401 · 写入被拒",
-      "tag": "客户端经隧道 + Bearer",
+      "tag": "客户端 HTTP 直连 + Bearer",
       "sources": [
         {
           "path": "mcp-hub/docs/deployment.md",
@@ -383,7 +383,7 @@
       "title": "第三种参考：SkyWalking Horizon 内置 MCP（独立模块）",
       "items": [
         "形态：Horizon UI 1.1.0 自带 Streamable HTTP MCP（POST /api/mcp），随 skywalking/ 独立 Compose project 维护，不并入 mcp-hub",
-        "接入：UI 默认 127.0.0.1:18081，经 SSH 隧道 18082 访问 /api/mcp；Bearer token 变量 SKYWALKING_MCP_TOKEN，对应 mcp-viewer 只读角色",
+        "接入：当前 UI 绑定 192.168.1.150:18081，直连 http://192.168.1.150:18081/api/mcp；Bearer token 变量 SKYWALKING_MCP_TOKEN，对应 mcp-viewer 只读角色",
         "凭据：scripts/init-mcp.py 生成 HORIZON_MCP_VIEWER_HASH、secrets/api-tokens.json（0700/0600）与 .mcp-viewer-token，拒绝覆盖已有凭据",
         "对 RocketMQ / EMQX 的启示：若上游产品自带 MCP 入口，优先评估沿用其自带传输/令牌并独立成模块；需要统一收口到 mcp-hub 时再选方向 A 或 B",
         "验收：initialize / tools/list，再调用 list_services / show_traces；匿名拒绝、viewer 权限、管理员 UI 登录正常"

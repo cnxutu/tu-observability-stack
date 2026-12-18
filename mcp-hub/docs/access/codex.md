@@ -1,6 +1,6 @@
 # Codex 接入 MCP Hub
 
-先阅读 [接入公共入口](../access.md)：令牌保存、SSH 隧道、端点登记表、节点后缀和通用验证。本页只写 Codex 相关的配置、启动、验证与回退；`mysql` 是 HTTP 条目（两个 MySQL 节点的 14 个 source 都在这个条目下，工具后缀 `_150`/`_123`），Redis 的 `redis-150` 与 `redis-123` 是 **stdio** 条目（Codex 通过 `ssh -T` 启动远端脚本并按会话运行容器）。
+先阅读 [接入公共入口](../access.md)：令牌保存、直连端点（及备用隧道）、端点登记表、节点后缀和通用验证。本页只写 Codex 相关的配置、启动、验证与回退；`mysql` 是 HTTP 条目（两个 MySQL 节点的 14 个 source 都在这个条目下，工具后缀 `_150`/`_123`），Redis 的 `redis-150` 与 `redis-123` 是 **stdio** 条目（Codex 通过 `ssh -T` 启动远端脚本并按会话运行容器）。
 
 ## 配置
 
@@ -22,7 +22,7 @@ command = "C:/Windows/System32/OpenSSH/ssh.exe"
 args = ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "<150 的 SSH 别名>", "/home/data/mcp-hub/redis/redis-mcp.sh", "123"]
 ~~~
 
-字段说明：`redis-150` / `redis-123` 用 Codex 的 stdio 服务器格式：`command` 写绝对路径的 OpenSSH `ssh.exe`（daemon 的 PATH 可能不含 ssh），`args` 调用远端启动器；`ssh -T` 禁用伪终端，保证标准输入输出只承载 MCP JSON-RPC；`BatchMode=yes` 避免卡在交互提示。若之前配置过旧的 `[mcp_servers.mysql-150]` / `[mcp_servers.mysql-123]` 条目，请移除，只保留本页的 `mysql`（两节点已在同一个 DBHub 服务内）。`mysql` 的 `url` 指向 150 上单 `mysql` DBHub 服务的本机隧道端点；`bearer_token_env_var` 只写环境变量名，不写令牌值。
+字段说明：`redis-150` / `redis-123` 用 Codex 的 stdio 服务器格式：`command` 写绝对路径的 OpenSSH `ssh.exe`（daemon 的 PATH 可能不含 ssh），`args` 调用远端启动器；`ssh -T` 禁用伪终端，保证标准输入输出只承载 MCP JSON-RPC；`BatchMode=yes` 避免卡在交互提示。若之前配置过旧的 `[mcp_servers.mysql-150]` / `[mcp_servers.mysql-123]` 条目，请移除，只保留本页的 `mysql`（两节点已在同一个 DBHub 服务内）。`mysql` 的 `url` 指向 150 上单 `mysql` DBHub 服务的当前直连端点 `http://192.168.1.150:18084/mcp`（未改绑的默认部署经隧道时用 `http://127.0.0.1:18084/mcp`）；`bearer_token_env_var` 只写环境变量名，不写令牌值。
 
 ## 启动与注入令牌
 
@@ -30,7 +30,6 @@ args = ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "<150 的 SSH �
 
 ~~~powershell
 $env:MYSQL_MCP_TOKEN = (Get-Content -LiteralPath "$env:USERPROFILE\.config\mcp-hub\mysql.token" -Raw).Trim()
-# 另起终端保持 SSH 隧道（-L 127.0.0.1:18084:127.0.0.1:18084）
 codex
 ~~~
 
@@ -41,10 +40,10 @@ codex
 ## 验证
 
 - `codex mcp list` 应显示当前来源：经 Magpie router 时只有 `magpie` 入口（`codex.toml` 的 `[mcp_servers.magpie]`），tools 由 `redis-150__dbsize` 等带前缀的名称提供；直连时显示 `redis-150`/`redis-123` 的 stdio 条目。
-- 协议层先按接入公共入口对 18084 做 `initialize` / `tools/list`，确认返回 28 个工具并包含 `_150` 与 `_123` 两组 id；Redis 经 Magpie 网关验证：`POST http://127.0.0.1:3425/mcp/magpie/hub/<agent>` 做 `initialize`、`tools/list`、`tools/call redis-150__dbsize`（实测返回 200 与 150 db0 键数）；交互会话中用同一工具名实际调用一次。
+- 协议层先按接入公共入口对当前直连端点 `http://192.168.1.150:18084/mcp`（或备用 loopback 端点）做 `initialize` / `tools/list`，确认返回 28 个工具并包含 `_150` 与 `_123` 两组 id；Redis 经 Magpie 网关验证：`POST http://127.0.0.1:3425/mcp/magpie/hub/<agent>` 做 `initialize`、`tools/list`、`tools/call redis-150__dbsize`（实测返回 200 与 150 db0 键数）；交互会话中用同一工具名实际调用一次。
 - `codex exec --json` 是非交互执行，默认审批策略为 `never`，调用 MCP 工具会得到 `MCP tool call requires approval, but approval policy is never` 的失败记录——这属于审批策略，不是服务或配置故障；端到端请用交互会话（按提示允许工具调用）或在 exec 命令里显式设置允许的审批策略。`mysql` 在临时 shell 中初始化失败通常是未注入 `MYSQL_MCP_TOKEN` 环境变量，与 Redis 无关。
 - 仅 `codex mcp list/get` 与协议握手通过，不代表已进入交互式 Codex 会话实际调用工具；未做后者时不要宣称客户端端到端完成。
 
 ## 回退
 
-`codex mcp remove mysql`、`codex mcp remove redis-150`、`codex mcp remove redis-123`（或从备份恢复 `~/.codex/config.toml`，修改前先备份）；停止 SSH 隧道；令牌轮换与撤销见接入公共入口。
+`codex mcp remove mysql`、`codex mcp remove redis-150`、`codex mcp remove redis-123`（或从备份恢复 `~/.codex/config.toml`，修改前先备份）；如使用备用 loopback 隧道则停止隧道；令牌轮换与撤销见接入公共入口。

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="generator" content="archify 3.3.5">
   <meta name="archify-reader-contract" content="declared-wide-v1">
-  <title>可观测性与 MCP 部署拓扑（mcp-hub + SkyWalking）</title>
+  <title>MCP 部署拓扑（mcp-hub + SkyWalking）</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -6327,7 +6327,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
           <path data-graph-role="automatic-crossover-underlay" d="M 518.05 112 L 518.05 272 Q 518.05 280 510.04999999999995 280 L 358 280 Q 350 280 350 288 L 350 320" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="client" data-edge-to="dbhub" data-edge-label="MCP /mcp · 隧道 :18084" data-edge-key="0" data-edge-id="client_dbhub" data-composition-points="518.05,112;518.05,280;350,280;350,320" data-composition-crossover="halo" data-composition-independent="true" d="M 518.05 112 L 518.05 272 Q 518.05 280 510.04999999999995 280 L 358 280 Q 350 280 350 288 L 350 320" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-edge-from="client" data-edge-to="dbhub" data-edge-label="MCP /mcp · 直连 :18084" data-edge-key="0" data-edge-id="client_dbhub" data-composition-points="518.05,112;518.05,280;350,280;350,320" data-composition-crossover="halo" data-composition-independent="true" d="M 518.05 112 L 518.05 272 Q 518.05 280 510.04999999999995 280 L 358 280 Q 350 280 350 288 L 350 320" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
           <path data-graph-role="automatic-crossover-underlay" d="M 430 96 L 10 96 Q 2 96 2 104 L 2 668 Q 2 676 10 676 L 40 676" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -6359,7 +6359,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
           <path data-graph-role="automatic-crossover-underlay" d="M 574 112 L 574 188 Q 574 196 582 196 L 800 196" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="client" data-edge-to="horizon_ui" data-edge-label="MCP /api/mcp · 隧道 :18082" data-edge-key="8" data-edge-id="client_sky" data-composition-points="574,112;574,196;800,196" data-composition-crossover="halo" data-composition-independent="true" d="M 574 112 L 574 188 Q 574 196 582 196 L 800 196" class="a-emphasis" data-animate="edge" style="--step:8" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-edge-from="client" data-edge-to="horizon_ui" data-edge-label="MCP /api/mcp · 直连 :18081" data-edge-key="8" data-edge-id="client_sky" data-composition-points="574,112;574,196;800,196" data-composition-crossover="halo" data-composition-independent="true" d="M 574 112 L 574 188 Q 574 196 582 196 L 800 196" class="a-emphasis" data-animate="edge" style="--step:8" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
           <path data-graph-role="automatic-crossover-underlay" d="M 923.05 542 L 923.05 700" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -6387,8 +6387,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
 
         <!-- Components -->
-        <g id="node-client" data-node-id="client" data-node-label="本机客户端" tabindex="0" role="button" aria-label="聚焦本机客户端，Magpie / Codex, 架构组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="Magpie / Codex" data-node-tag="经 SSH 到 150" data-node-context="架构组件">
-          <title>本机客户端 · Magpie / Codex · 架构组件 · 经 SSH 到 150</title>
+        <g id="node-client" data-node-id="client" data-node-label="本机客户端" tabindex="0" role="button" aria-label="聚焦本机客户端，Magpie / Codex, 架构组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="Magpie / Codex" data-node-tag="当前内网直连 150" data-node-context="架构组件">
+          <title>本机客户端 · Magpie / Codex · 架构组件 · 当前内网直连 150</title>
           <rect x="430" y="40" width="160" height="72" rx="8" class="c-mask"/>
           <rect x="430" y="40" width="160" height="72" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(436 46) scale(0.6875)">
@@ -6397,7 +6397,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
           <text data-node-label="" data-detail-anchor="" x="510" y="74" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">本机客户端</text>
         <text data-detail="context" x="510" y="90" class="t-muted" font-size="10.5" text-anchor="middle">Magpie / Codex</text>
-        <text data-detail="fine" x="510" y="104" class="t-external" font-size="7" text-anchor="middle">经 SSH 到 150</text>
+        <text data-detail="fine" x="510" y="104" class="t-external" font-size="7" text-anchor="middle">当前内网直连 150</text>
         </g>
 
         <g id="node-deploy_dir" data-node-id="deploy_dir" data-node-label="部署目录 /home/data/mcp-hub" tabindex="0" role="button" aria-label="聚焦部署目录 /home/data/mcp-hub，compose.yaml · .env(0600) · redis/, 150 主机 · 192.168.1.150" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="compose.yaml · .env(0600) · redis/" data-node-tag="只同步运行文件" data-node-context="150 主机 · 192.168.1.150">
@@ -6412,15 +6412,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="160" y="244" class="t-cloud" font-size="7" text-anchor="middle">只同步运行文件</text>
         </g>
 
-        <g id="node-dbhub" data-node-id="dbhub" data-node-label="mcp-hub-mysql-1" tabindex="0" role="button" aria-label="聚焦mcp-hub-mysql-1，DBHub 2.2.0 · 127.0.0.1:18084→8080, 150 主机 · 192.168.1.150 › Docker 外部网络 inspection-platform-product_star-network" aria-pressed="false" data-node-kind="backend" data-node-sublabel="DBHub 2.2.0 · 127.0.0.1:18084→8080" data-node-tag="Streamable HTTP /mcp · Bearer 令牌" data-node-context="150 主机 · 192.168.1.150 › Docker 外部网络 inspection-platform-product_star-network">
-          <title>mcp-hub-mysql-1 · DBHub 2.2.0 · 127.0.0.1:18084→8080 · 150 主机 · 192.168.1.150 › Docker 外部网络 inspection-platform-product_star-network · Streamable HTTP /mcp · Bearer 令牌</title>
+        <g id="node-dbhub" data-node-id="dbhub" data-node-label="mcp-hub-mysql-1" tabindex="0" role="button" aria-label="聚焦mcp-hub-mysql-1，DBHub 2.2.0 · 192.168.1.150:18084→8080, 150 主机 · 192.168.1.150 › Docker 外部网络 inspection-platform-product_star-network" aria-pressed="false" data-node-kind="backend" data-node-sublabel="DBHub 2.2.0 · 192.168.1.150:18084→8080" data-node-tag="Streamable HTTP /mcp · Bearer 令牌" data-node-context="150 主机 · 192.168.1.150 › Docker 外部网络 inspection-platform-product_star-network">
+          <title>mcp-hub-mysql-1 · DBHub 2.2.0 · 192.168.1.150:18084→8080 · 150 主机 · 192.168.1.150 › Docker 外部网络 inspection-platform-product_star-network · Streamable HTTP /mcp · Bearer 令牌</title>
           <rect x="240" y="320" width="220" height="72" rx="8" class="c-mask"/>
           <rect x="240" y="320" width="220" height="72" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(246 326) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="350" y="354" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">mcp-hub-mysql-1</text>
-        <text data-detail="context" x="350" y="370" class="t-muted" font-size="10.3" text-anchor="middle">DBHub 2.2.0 · 127.0.0.1:18084→8080</text>
+        <text data-detail="context" x="350" y="370" class="t-muted" font-size="9.2" text-anchor="middle">DBHub 2.2.0 · 192.168.1.150:18084→8080</text>
         <text data-detail="fine" x="350" y="384" class="t-backend" font-size="7" text-anchor="middle">Streamable HTTP /mcp · Bearer 令牌</text>
         </g>
 
@@ -6514,15 +6514,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="915" y="534" class="t-backend" font-size="7" text-anchor="middle">写 BanyanDB :17912</text>
         </g>
 
-        <g id="node-horizon_ui" data-node-id="horizon_ui" data-node-label="skw-ui-1" tabindex="0" role="button" aria-label="聚焦skw-ui-1，Horizon 1.1.0 · 127.0.0.1:18081→8081, 150 主机 · 192.168.1.150" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Horizon 1.1.0 · 127.0.0.1:18081→8081" data-node-tag="Streamable HTTP /api/mcp · mcp-viewer 只读" data-node-context="150 主机 · 192.168.1.150">
-          <title>skw-ui-1 · Horizon 1.1.0 · 127.0.0.1:18081→8081 · 150 主机 · 192.168.1.150 · Streamable HTTP /api/mcp · mcp-viewer 只读</title>
+        <g id="node-horizon_ui" data-node-id="horizon_ui" data-node-label="skw-ui-1" tabindex="0" role="button" aria-label="聚焦skw-ui-1，Horizon 1.1.0 · 192.168.1.150:18081→8081, 150 主机 · 192.168.1.150" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Horizon 1.1.0 · 192.168.1.150:18081→8081" data-node-tag="Streamable HTTP /api/mcp · mcp-viewer 只读" data-node-context="150 主机 · 192.168.1.150">
+          <title>skw-ui-1 · Horizon 1.1.0 · 192.168.1.150:18081→8081 · 150 主机 · 192.168.1.150 · Streamable HTTP /api/mcp · mcp-viewer 只读</title>
           <rect x="800" y="180" width="230" height="72" rx="8" class="c-mask"/>
           <rect x="800" y="180" width="230" height="72" rx="8" class="c-backend" data-animate="node" style="--step:9" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(806 186) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="915" y="214" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">skw-ui-1</text>
-        <text data-detail="context" x="915" y="230" class="t-muted" font-size="10.2" text-anchor="middle">Horizon 1.1.0 · 127.0.0.1:18081→8081</text>
+        <text data-detail="context" x="915" y="230" class="t-muted" font-size="9.2" text-anchor="middle">Horizon 1.1.0 · 192.168.1.150:18081→8081</text>
         <text data-detail="fine" x="915" y="244" class="t-backend" font-size="7" text-anchor="middle">Streamable HTTP /api/mcp · mcp-viewer 只读</text>
         </g>
 
@@ -6554,9 +6554,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="client" data-edge-to="dbhub" data-edge-label="MCP /mcp · 隧道 :18084" data-edge-key="0" data-edge-id="client_dbhub">
+        <g data-detail="context" data-edge-from="client" data-edge-to="dbhub" data-edge-label="MCP /mcp · 直连 :18084" data-edge-key="0" data-edge-id="client_dbhub">
           <rect x="396.44999999999993" y="189" width="115.6" height="14" rx="3" class="c-mask"/>
-          <text x="454.24999999999994" y="199" class="t-edge-emphasis" font-size="8.5" font-weight="500" text-anchor="middle">MCP /mcp · 隧道 :18084</text>
+          <text x="454.24999999999994" y="199" class="t-edge-emphasis" font-size="8.5" font-weight="500" text-anchor="middle">MCP /mcp · 直连 :18084</text>
         </g>
         <g data-detail="context" data-edge-from="client" data-edge-to="redis_script" data-edge-label="SSH -T · stdio" data-edge-key="1" data-edge-id="client_redis">
           <rect x="13" y="161.4827586206898" width="77.2" height="14" rx="3" class="c-mask"/>
@@ -6586,9 +6586,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="58" y="809" width="106" height="14" rx="3" class="c-mask"/>
           <text x="111" y="819" class="t-edge-dashed" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">bridge · LAN IP:6379</text>
         </g>
-        <g data-detail="context" data-edge-from="client" data-edge-to="horizon_ui" data-edge-label="MCP /api/mcp · 隧道 :18082" data-edge-key="8" data-edge-id="client_sky">
+        <g data-detail="context" data-edge-from="client" data-edge-to="horizon_ui" data-edge-label="MCP /api/mcp · 直连 :18081" data-edge-key="8" data-edge-id="client_sky">
           <rect x="619.6" y="176" width="134.8" height="14" rx="3" class="c-mask"/>
-          <text x="687" y="186" class="t-edge-emphasis" font-size="8.4" font-weight="500" text-anchor="middle">MCP /api/mcp · 隧道 :18082</text>
+          <text x="687" y="186" class="t-edge-emphasis" font-size="8.4" font-weight="500" text-anchor="middle">MCP /api/mcp · 直连 :18081</text>
         </g>
         <g data-detail="context" data-edge-from="oap" data-edge-to="banyandb" data-edge-label="写入 :17912" data-edge-key="9" data-edge-id="oap_banyandb">
           <rect x="929.05" y="614" width="62.8" height="14" rx="3" class="c-mask"/>
@@ -6864,7 +6864,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>常驻与按会话</h3>
         </div>
         <ul>
-          <li>mcp-hub：一个 Compose project（mcp-hub）下的常驻 DBHub 2.2.0（Streamable HTTP /mcp），127.0.0.1:18084，单 Bearer 令牌，14 source / 28 工具</li>
+          <li>mcp-hub：一个 Compose project（mcp-hub）下的常驻 DBHub 2.2.0（Streamable HTTP /mcp），192.168.1.150:18084 直连，单 Bearer 令牌，14 source / 28 工具</li>
           <li>mcp-hub redis：不是 compose 服务；redis-mcp.sh 由客户端经 SSH 调用，按会话 docker run --rm -i，无宿主机端口与令牌</li>
           <li>SkyWalking：独立 Compose project（skw）运行 BanyanDB + OAP + Horizon UI；Horizon 1.1.0 内置 Streamable HTTP MCP /api/mcp</li>
           <li>目标机只放运行文件：mcp-hub 同步 compose.yaml、.env(0600)、dbhub.toml、redis 脚本与 env；skywalking 同步 compose.yaml、config/、init-mcp.py 与 .env(0600)</li>
@@ -6877,9 +6877,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>网络与端口路径</h3>
         </div>
         <ul>
-          <li>mcp-hub：150 仅发布 loopback 18084；external 网络解析 150 MySQL 容器名 mysql 并出网 NAT 访问 123 MySQL；150 Redis 用同网解析 redis，123 Redis 经 bridge 到 LAN IP:6379</li>
-          <li>SkyWalking：OAP 同时接 storage 与业务网络，别名 skw-oap:11800 接收 Agent；BanyanDB/OAP 不发布宿主机端口；UI 默认 127.0.0.1:18081→8081</li>
-          <li>MCP 访问：mysql 隧道 18084；redis 直接 ssh -T stdio；SkyWalking 隧道 18082→UI 实际绑定 IP:18081，MCP URL http://127.0.0.1:18082/api/mcp</li>
+          <li>mcp-hub：当前 150 发布内网 192.168.1.150:18084（模板默认 loopback 18084）；external 网络解析 150 MySQL 容器名 mysql 并出网 NAT 访问 123 MySQL；150 Redis 用同网解析 redis，123 Redis 经 bridge 到 LAN IP:6379</li>
+          <li>SkyWalking：OAP 同时接 storage 与业务网络，别名 skw-oap:11800 接收 Agent；BanyanDB/OAP 不发布宿主机端口；UI 当前 192.168.1.150:18081→8081（模板默认 127.0.0.1:18081）</li>
+          <li>MCP 访问：mysql 直连 http://192.168.1.150:18084/mcp；redis 直接 ssh -T stdio；SkyWalking 直连 http://192.168.1.150:18081/api/mcp；当前环境无本地隧道</li>
           <li>依赖 123 既有 3306/6379 发布；18083 已被 EMQX 占用；不新增业务中间件宿主机端口暴露</li>
         </ul>
       </div>
@@ -6905,7 +6905,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>采集与查询链路：业务服务 JVM 挂载 Java Agent 9.8.0 → 探针上报 trace / metrics 到 OAP :11800 → OAP 解析聚合写入 BanyanDB :17912（trace / measure / stream / property）→ Horizon UI 经 MCP 调用触发 OAP GraphQL :12800 查询 → OAP 从 BanyanDB 读回 trace / 拓扑结果返回 UI</li>
           <li>日志边界：当前业务日志与 Agent 日志只写本地文件（logs/agent），未开启日志采集；设置保留期 TTL 不会启用日志分组</li>
-          <li>固定版本：OAP 11.1.0 + BanyanDB 0.11.0 + Horizon UI 1.1.0；OAP/BanyanDB 不发布宿主机端口，UI 默认 127.0.0.1:18081</li>
+          <li>固定版本：OAP 11.1.0 + BanyanDB 0.11.0 + Horizon UI 1.1.0；OAP/BanyanDB 不发布宿主机端口，UI 当前 192.168.1.150:18081（模板默认 127.0.0.1:18081）</li>
           <li>Horizon 启用只读 MCP 与内置 readonly 模板（/api/mcp、mcp-viewer、secrets/api-tokens.json）；内置 AI、source-map 与 debug log 关闭</li>
           <li>接入与回滚：7 个业务服务 Agent 接入，Gateway 与 Java 21 / Spring MVC 6 使用独立 Agent 副本；数据保留 1 天，回滚按模块备份仅重建目标组件</li>
         </ul>

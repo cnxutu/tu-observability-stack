@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP 协议演进 · stdio、HTTP+SSE 与 Streamable HTTP</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+</head>
+<body>
+  <div class="page guide-page learn-page">
+    <nav class="guide-nav" aria-label="返回导航">
+      <a href="./index.html">← 返回总览</a>
+      <a href="./mcp-access-workflow.html">MCP 接入流程</a>
+      <a href="./mcp-http-access-modes.html">Streamable HTTP：隧道 vs 直连</a>
+    </nav>
+
+    <header class="guide-hero">
+      <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>背景导读 · MCP Transport</div>
+      <h1>MCP 协议演进：stdio → HTTP+SSE → Streamable HTTP</h1>
+      <p>先理解 MCP 的传输形式为什么变化，再看本环境为什么 Redis 用 stdio、MySQL DBHub 和 SkyWalking Horizon 用 Streamable HTTP，以及同一个 Streamable HTTP 又分为“内网直连”和“SSH 隧道”两种接入路径。</p>
+      <div class="guide-meta">
+        <span>传输：stdio</span>
+        <span>传输：HTTP+SSE（旧）</span>
+        <span>传输：Streamable HTTP</span>
+        <span>本环境：直连为主</span>
+      </div>
+    </header>
+
+    <section class="learn-section" aria-labelledby="why-title">
+      <h2 id="why-title">为什么需要了解协议演进</h2>
+      <p>MCP（Model Context Protocol）让客户端通过统一协议调用外部工具与数据。协议演进的核心问题不是工具定义，而是<strong>客户端和服务器之间如何传消息</strong>：本地进程用标准输入输出最简单；跨机器就需要 HTTP；HTTP 长连接、双工流和代理兼容性又催生了 Streamable HTTP。不同传输决定接入成本、是否需要常驻端口、令牌校验方式和故障排查方式。</p>
+    </section>
+
+    <section class="learn-section" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">三个阶段</h2>
+      <div class="timeline">
+        <article class="timeline-item">
+          <div class="timeline-date">早期 · stdio</div>
+          <div>
+            <h3>标准输入输出（stdio）：客户端拉起本地进程</h3>
+            <p>客户端把 MCP 服务器作为子进程启动，JSON-RPC 消息走进程的 stdin / stdout，stderr 通常用于日志。没有网络端口、域名、HTTP 头和浏览器安全模型。</p>
+            <ul>
+              <li><strong>优点：</strong>实现简单、天然隔离在每个客户端会话里、不需要鉴权令牌和防火墙配置；退出会话即结束进程。</li>
+              <li><strong>限制：</strong>只能本地运行，无法被多个客户端共享；服务需要在每台客户端机器上有可执行环境；远程使用要额外套 SSH 等通道。</li>
+              <li><strong>本环境例子：</strong>Redis MCP（<code>redis-150</code> / <code>redis-123</code>）使用 <code>mcp/redis</code> 的 stdio 镜像；客户端通过 <code>ssh -T ... redis-mcp.sh</code> 把远端启动的进程放进自己的 stdio 管道。SSH 只是拉起方式和加密通道，MCP 协议本身仍是 stdio。</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="timeline-item">
+          <div class="timeline-date">2024-11 · HTTP+SSE</div>
+          <div>
+            <h3>HTTP + SSE（旧远程传输）：两个端点、长连接推送</h3>
+            <p>MCP 早期远程传输使用 HTTP 承载 JSON-RPC：客户端先通过一个 SSE（Server-Sent Events）<code>GET</code> 长连接接收服务器推送，再向另一个 HTTP 端点 <code>POST</code> 请求。它让 MCP 可以跨机器，但也带来了会话和基础设施兼容问题。</p>
+            <ul>
+              <li><strong>优点：</strong>支持服务器向客户端流式推送；可以走 HTTP 基础设施，跨机器访问。</li>
+              <li><strong>限制：</strong>需要同时维护 SSE 长连接与 POST 请求两个端点；代理、网关、负载均衡容易缓冲或断开长连接；重连和会话恢复更复杂；标准化程度和客户端兼容性不如后来的方案。</li>
+              <li><strong>注意：</strong>SSE 本身并未消失——Streamable HTTP 仍然可以在单次响应里使用 SSE 流式返回；这里说的“HTTP+SSE 旧传输”指早期双端点模式，不是 Streamable HTTP 里的 SSE 响应格式。</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="timeline-item">
+          <div class="timeline-date">2025-03-26 · Streamable HTTP</div>
+          <div>
+            <h3>Streamable HTTP：单一端点统一请求与流式响应</h3>
+            <p>MCP 规范引入 Streamable HTTP，使用一个 HTTP 端点（本环境是 DBHub <code>/mcp</code>、Horizon <code>/api/mcp</code>）承载 JSON-RPC：客户端 <code>POST</code> 请求，服务器可以直接返回 JSON，也可以按需返回 SSE 流；通过会话标识（或 stateless 模式）处理多轮交互。它成为当前远程 MCP 的主流传输。</p>
+            <ul>
+              <li><strong>优点：</strong>单端点便于反向代理、网关和鉴权；支持流式响应与无状态部署；普通 HTTP 工具链就能调试；可直接用 <code>Authorization: Bearer</code> 令牌。</li>
+              <li><strong>限制：</strong>服务端需要常驻进程并暴露端口；需要处理认证、Host/Origin 校验（防 DNS rebinding）、网络可达性和防火墙；令牌放在 HTTP 头中，未加密的 HTTP 只适合可信内网，跨不可信网络需要 HTTPS 或 SSH 隧道。</li>
+              <li><strong>本环境例子：</strong>MySQL DBHub 2.2.0（<code>http://192.168.1.150:18084/mcp</code>）和 SkyWalking Horizon 1.1.0 内置 MCP（<code>http://192.168.1.150:18081/api/mcp</code>）都使用 Streamable HTTP + Bearer 令牌。</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="learn-section" aria-labelledby="compare-title">
+      <h2 id="compare-title">三种形式对比</h2>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>stdio</th>
+            <th>HTTP + SSE（旧）</th>
+            <th>Streamable HTTP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>连接方式</td>
+            <td>本地子进程 stdin / stdout</td>
+            <td>GET SSE 长连接 + POST 端点</td>
+            <td>单端点 POST，可返回 JSON 或 SSE 流</td>
+          </tr>
+          <tr>
+            <td>远程/共享</td>
+            <td>本地；远程需 SSH 等外层包装</td>
+            <td>支持远程 HTTP</td>
+            <td>支持远程 HTTP，适合常驻服务与多客户端</td>
+          </tr>
+          <tr>
+            <td>端口与常驻</td>
+            <td>无 HTTP 端口；按会话拉起，退出即销毁</td>
+            <td>需要 HTTP 端口与长连接管理</td>
+            <td>需要 HTTP 端口与常驻服务进程</td>
+          </tr>
+          <tr>
+            <td>鉴权</td>
+            <td>通常依赖本地进程/SSH 边界，无 HTTP 令牌</td>
+            <td>通常自建会话或 HTTP 头鉴权</td>
+            <td>标准 HTTP 头，如 Bearer 令牌、Host/Origin 校验</td>
+          </tr>
+          <tr>
+            <td>调试与代理</td>
+            <td>直观看日志/管道，无网络配置</td>
+            <td>双端点、长连接易受代理/网关影响</td>
+            <td>单端点，可用 curl / HTTP 工具调试；流式响应需注意代理缓冲</td>
+          </tr>
+          <tr>
+            <td>主要劣势</td>
+            <td>不能直接远程共享，需本地可执行环境</td>
+            <td>连接管理与兼容性复杂，已被新规范取代</td>
+            <td>暴露面、令牌、防火墙与端口绑定需要管理</td>
+          </tr>
+          <tr>
+            <td>本环境使用</td>
+            <td>Redis MCP（<code>redis-mcp.sh</code>）</td>
+            <td>未使用</td>
+            <td>DBHub MySQL MCP、SkyWalking Horizon MCP</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="learn-section" aria-labelledby="next-title">
+      <h2 id="next-title">继续：Streamable HTTP 的隧道与直连</h2>
+      <p>确定使用 Streamable HTTP 之后，还要选择客户端怎么连到 150 上的 HTTP 端点：让 150 绑定内网 IP 由客户端直连，或者让服务只绑 loopback、本机通过 SSH 隧道转发。两种都保留 Streamable HTTP + Bearer 令牌的协议形式，区别在网络路径、暴露面、是否需要本地监听端口和排障方式。</p>
+      <div class="button-row">
+        <a class="primary-button" href="./mcp-http-access-modes.html">查看：隧道 vs 直连流程与优劣 →</a>
+        <a class="secondary-button" href="./mcp-access-workflow.html">打开 MCP 接入流程</a>
+        <a class="secondary-button" href="./index.html">返回总览</a>
+      </div>
+    </section>
+
+    <div class="source-note">本页为接入背景说明，结合本仓库当前部署（<code>mcp-hub/</code> 与 <code>skywalking/</code>）整理；协议行为以 MCP 规范与各模块接入文档为准。</div>
+  </div>
+  <script src="./assets/guide.js"></script>
+</body>
+</html>

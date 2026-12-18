@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "305c717d-2273-4ea3-b01e-ce147ef297b0",
+  "receiptId": "e5ae6084-24ba-424f-944c-2513f01618da",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\evolution.workflow.json",
   "output": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-evolution-workflow.html",
   "specification": {
-    "sha256": "db9dd59042427b9f1017de08a3e927640dff77dca49a19658fad33d432dfbbe6",
-    "bytes": 12202
+    "sha256": "4fb9e2df8c279c635462280e94e5f6c0c32be2415c18cb3e7c8b44b3c267a7c1",
+    "bytes": 11828
   },
   "artifact": {
-    "sha256": "8c1bd793a534319fb9d0d22ebbc72bd46fc580bb7dfca3546af8b1083a9739e9",
-    "bytes": 955181
+    "sha256": "cb436d7518eab31d5efc677d5772923c354078e3958c8e5a2af038f8c2b2dd87",
+    "bytes": 955206
   }
 }

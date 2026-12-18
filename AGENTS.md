@@ -8,6 +8,6 @@
 - 本地编辑、静态校验不代表获准连接服务器、部署、重启、提交或推送。
 - 不提交真实 .env、账号哈希、凭据、Agent 二进制、运行数据或日志。
 - 镜像固定版本；升级 OAP/BanyanDB 前核实 API 兼容，不覆盖兼容检查。
-- 默认仅 UI/MCP 发布 loopback 端口。BanyanDB/OAP 不发布宿主机端口；MySQL 不新增宿主机端口暴露。
+- 模板默认仅 UI/MCP 发布 loopback 端口；当前开发测试环境经授权改为内网 IP 直连（DBHub 设置 `MYSQL_MCP_BIND_IP=192.168.1.150` 与 `MYSQL_MCP_ALLOWED_HOSTS=192.168.1.150`，SkyWalking 设置 `UI_BIND_IP=192.168.1.150`）。BanyanDB/OAP 不发布宿主机端口；MySQL 3306 不新增宿主机端口暴露；不要把内网直连入口暴露到不可信网络或生产库。
 - 验证：npm ci --ignore-scripts、npm test、git diff --check。静态验证不需要 Docker daemon，但需要 Docker Compose v2.20+ 与 Node.js 22+。
 - 文档用中文；说明配置的作用、前置条件、回滚和证据边界。

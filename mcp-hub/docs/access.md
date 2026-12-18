@@ -1,6 +1,6 @@
 # MCP Hub 客户端接入（公共入口）
 
-本页是所有本地 AI 客户端接入 `mcp-hub` 的公共前置：令牌、SSH 隧道、端点与工具、节点区分和通用验证。当前 150 上 `mysql` 是常驻 DBHub 服务（单容器、端口 18084、单令牌，同时承载 150 与 123 两个 MySQL 节点：14 个 source、28 个工具，客户端按工具名中的 `_150` / `_123` 后缀区分节点）。Redis 节点 150 与 123 另用上游现成镜像的 **stdio** 形态（`redis-150` / `redis-123`），无常驻容器、无 HTTP 端口与令牌：客户端经 SSH 调用 `/home/data/mcp-hub/redis/redis-mcp.sh <150|123>` 按会话拉起；该现成镜像暴露 53 个工具（含写工具），为开发环境边界，详见 [部署手册 §6.5](deployment.md#65-redis-stdio-mcp150-与-123)。
+本页是所有本地 AI 客户端接入 `mcp-hub` 的公共前置：令牌、直连端点（及备用 loopback+隧道）、工具与节点区分和通用验证。当前 150 上 `mysql` 是常驻 DBHub 服务（单容器、端口 18084、单令牌，同时承载 150 与 123 两个 MySQL 节点：14 个 source、28 个工具，客户端按工具名中的 `_150` / `_123` 后缀区分节点）。Redis 节点 150 与 123 另用上游现成镜像的 **stdio** 形态（`redis-150` / `redis-123`），无常驻容器、无 HTTP 端口与令牌：客户端经 SSH 调用 `/home/data/mcp-hub/redis/redis-mcp.sh <150|123>` 按会话拉起；该现成镜像暴露 53 个工具（含写工具），为开发环境边界，详见 [部署手册 §6.5](deployment.md#65-redis-stdio-mcp150-与-123)。
 
 按客户端查看详细说明：
 
@@ -12,13 +12,13 @@
 
 - 已按 [部署手册](deployment.md) 完成部署或迁移并通过验收；容器 `mcp-hub-mysql-1` 健康、`/healthz` 可访问；令牌只保存在服务器 `.env` 与本机受限文件。
 - 模型在本地客户端运行，服务器不需要模型 API Key。认证只用共享 Bearer 令牌，不启用 OAuth，也不提供按用户身份或范围。单令牌覆盖两个节点（能查询全部 14 个 source）。
-- 服务默认只发布宿主机 loopback（`127.0.0.1:18084`，位于 150）；本机通过一条到 150 的 SSH 隧道访问即可，不需要另连 123。若将来获准改绑服务器内网 IP，隧道目的地址必须改为该内网 IP，并同步配置 `DBHUB_ALLOWED_HOSTS`。
+- 当前开发测试环境（150）已获准内网直连：`.env` 设置 `MYSQL_MCP_BIND_IP=192.168.1.150`、`MYSQL_MCP_ALLOWED_HOSTS=192.168.1.150`（容器内映射 `DBHUB_ALLOWED_HOSTS`），宿主机发布 `192.168.1.150:18084`；本机直接用 `http://192.168.1.150:18084/mcp`，不需要本地 SSH 隧道。模板默认仍是 loopback `127.0.0.1:18084`；未改绑的新环境使用默认 loopback + SSH 隧道，见下方“直连与备用隧道”。
 
 ## 端点登记表
 
-| MCP 服务 | 宿主机发布 | 本机隧道后 MCP URL | 健康检查 | 客户端 MCP 名称 | 工具形态 |
+| MCP 服务 | 当前环境宿主机发布 | 当前环境 MCP URL | 健康检查 | 客户端 MCP 名称 | 工具形态 |
 | --- | --- | --- | --- | --- | --- |
-| `mysql` | `127.0.0.1:18084` | `http://127.0.0.1:18084/mcp` | `http://127.0.0.1:18084/healthz` | `mysql` | 14 个 source × 2 工具 = 28 个：`execute_sql_<db>_<node>` / `search_objects_<db>_<node>` |
+| `mysql` | `192.168.1.150:18084`（模板默认 `127.0.0.1:18084`） | `http://192.168.1.150:18084/mcp` | `http://192.168.1.150:18084/healthz` | `mysql` | 14 个 source × 2 工具 = 28 个：`execute_sql_<db>_<node>` / `search_objects_<db>_<node>` |
 
 节点与库（source id / 工具后缀）对照：
 
@@ -72,23 +72,24 @@ $env:MYSQL_MCP_TOKEN = (Get-Content -LiteralPath $tokenFile -Raw).Trim()
 
 写入用户变量后需重启 Magpie 和对应的 agent（Hermes / Codex）进程，新进程才能继承；只重启 agent 不重启 Magpie 网关时，网关侧仍可能读不到变量。只确认是否已设置可用 `[Environment]::GetEnvironmentVariable('MYSQL_MCP_TOKEN','User').Length`（返回字符数，不输出值）。
 
-- `magpie library mcp show mysql` 显示 `"Authorization": "Bearer ${MYSQL_MCP_TOKEN}"` 属正常（保存的是模板）；若连接报缺少 token / 401，先检查 `MYSQL_MCP_TOKEN` 是否存在于 Magpie / Hermes 进程环境、值是否与 150 的 `MYSQL_MCP_AUTH_TOKEN` 一致、隧道是否在运行。
+- `magpie library mcp show mysql` 显示 `"Authorization": "Bearer ${MYSQL_MCP_TOKEN}"` 属正常（保存的是模板）；若连接报缺少 token / 401，先检查 `MYSQL_MCP_TOKEN` 是否存在于 Magpie / Hermes 进程环境、值是否与 150 的 `MYSQL_MCP_AUTH_TOKEN` 一致、请求能否到达当前直连地址 `192.168.1.150:18084`（若使用默认 loopback 部署则检查隧道是否在运行）。
 
-## SSH 隧道
+## 直连与备用隧道
 
-- 在另一个终端启动到 150 的隧道并保持运行（只需转发 18084 一个端口）：
+- 当前开发测试环境直接检查（绕过系统代理，避免代理拦截内网地址）：
+
+~~~powershell
+curl.exe --noproxy '*' http://192.168.1.150:18084/healthz
+~~~
+
+  应返回 200；150 上监听应为 `192.168.1.150:18084`（`ss -ltn | grep 18084`）。不需要本地监听端口，也不需要在浏览器中打开 `/mcp`。
+- 模板默认/未改绑新环境的备用方式（loopback + SSH 隧道）：150 只绑 `127.0.0.1:18084` 时另开隧道并保持运行：
 
 ~~~bash
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18084:127.0.0.1:18084 <150的SSH别名>
 ~~~
 
-- 本机检查（绕过系统代理，代理可能劫持 loopback）：
-
-~~~powershell
-curl.exe --noproxy '*' http://127.0.0.1:18084/healthz
-~~~
-
-  应返回 200；没有隧道时该本机端口应连不上，这也证明服务确实只绑定在远端 loopback。
+  本机检查 `curl.exe --noproxy '*' http://127.0.0.1:18084/healthz` 应返回 200；此时 MCP URL 用 `http://127.0.0.1:18084/mcp`。
 - `GET /mcp` 不是健康检查：MCP 请求是带 JSON-RPC 请求体的 `POST /mcp`；浏览器直接访问 `/mcp` 得到的 4xx 属预期。
 
 ## 通用验证
@@ -110,13 +111,13 @@ curl.exe --noproxy '*' http://127.0.0.1:18084/healthz
 
 ## 其他 HTTP MCP 客户端
 
-传输类型选 Streamable HTTP，URL 为 `http://127.0.0.1:18084/mcp`，请求头 `Authorization: Bearer <token>`；不启用 OAuth。只添加一个 MCP 条目（服务名 `mysql`），两个节点通过工具名后缀区分。若客户端只能把令牌明文存进配置文件，先评估本机文件权限与同步范围，优先选择支持环境变量或受保护凭据存储的客户端；确认可行后再添加。
+传输类型选 Streamable HTTP，当前环境 URL 为 `http://192.168.1.150:18084/mcp`（默认 loopback 部署经隧道时用 `http://127.0.0.1:18084/mcp`），请求头 `Authorization: Bearer <token>`；不启用 OAuth。只添加一个 MCP 条目（服务名 `mysql`），两个节点通过工具名后缀区分。若客户端只能把令牌明文存进配置文件，先评估本机文件权限与同步范围，优先选择支持环境变量或受保护凭据存储的客户端；确认可行后再添加。
 
 ## 常见问题
 
 | 现象 | 常见原因与处理 |
 | --- | --- |
-| 连接被拒绝 / 超时 | 隧道未启动或已退出；先起隧道并用端点表核对 18084。系统代理劫持 loopback 时用 `--noproxy '*'`。 |
+| 连接被拒绝 / 超时 | 当前环境先核对 `http://192.168.1.150:18084/healthz` 与 150 监听/防火墙；若使用默认 loopback 部署，检查 SSH 隧道。系统代理可能拦截内网或 loopback，用 `--noproxy '*'`。 |
 | 401 | 令牌错误、未注入实际发起连接的进程，或客户端写的变量名不是 `MYSQL_MCP_TOKEN`。 |
 | 150 的 source 正常、123 的 source 报 Access denied 或查询失败 | 123 MySQL 账号来源地址与 150 出网 NAT 源 `192.168.1.150` 不一致，或 123 的 3306 不可达、`MYSQL_MCP_DB_123_HOST` 写错；按部署手册第 6 节只读核实，不要放宽授权为 `%`。 |
 | 看到 `c_iot` 分不清哪个节点 | 工具名必须带 `_150` 或 `_123` 后缀；`_150` 是 150 的库，`_123` 是 123 的库。 |

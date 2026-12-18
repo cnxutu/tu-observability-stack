@@ -20,7 +20,7 @@
       "type": "external",
       "label": "本机客户端",
       "sublabel": "Magpie / Codex",
-      "tag": "经 SSH 到 150",
+      "tag": "当前内网直连 150",
       "sources": [
         {
           "path": "mcp-hub/docs/access.md",
@@ -63,7 +63,7 @@
       "id": "dbhub",
       "type": "backend",
       "label": "mcp-hub-mysql-1",
-      "sublabel": "DBHub 2.2.0 · 127.0.0.1:18084→8080",
+      "sublabel": "DBHub 2.2.0 · 192.168.1.150:18084→8080",
       "tag": "Streamable HTTP /mcp · Bearer 令牌",
       "sources": [
         {
@@ -279,7 +279,7 @@
       "id": "horizon_ui",
       "type": "backend",
       "label": "skw-ui-1",
-      "sublabel": "Horizon 1.1.0 · 127.0.0.1:18081→8081",
+      "sublabel": "Horizon 1.1.0 · 192.168.1.150:18081→8081",
       "tag": "Streamable HTTP /api/mcp · mcp-viewer 只读",
       "sources": [
         {
@@ -406,7 +406,7 @@
       "id": "client_dbhub",
       "from": "client",
       "to": "dbhub",
-      "label": "MCP /mcp · 隧道 :18084",
+      "label": "MCP /mcp · 直连 :18084",
       "variant": "emphasis"
     },
     {
@@ -462,7 +462,7 @@
       "id": "client_sky",
       "from": "client",
       "to": "horizon_ui",
-      "label": "MCP /api/mcp · 隧道 :18082",
+      "label": "MCP /api/mcp · 直连 :18081",
       "variant": "emphasis"
     },
     {
@@ -511,7 +511,7 @@
       "dot": "emerald",
       "title": "常驻与按会话",
       "items": [
-        "mcp-hub：一个 Compose project（mcp-hub）下的常驻 DBHub 2.2.0（Streamable HTTP /mcp），127.0.0.1:18084，单 Bearer 令牌，14 source / 28 工具",
+        "mcp-hub：一个 Compose project（mcp-hub）下的常驻 DBHub 2.2.0（Streamable HTTP /mcp），192.168.1.150:18084 直连，单 Bearer 令牌，14 source / 28 工具",
         "mcp-hub redis：不是 compose 服务；redis-mcp.sh 由客户端经 SSH 调用，按会话 docker run --rm -i，无宿主机端口与令牌",
         "SkyWalking：独立 Compose project（skw）运行 BanyanDB + OAP + Horizon UI；Horizon 1.1.0 内置 Streamable HTTP MCP /api/mcp",
         "目标机只放运行文件：mcp-hub 同步 compose.yaml、.env(0600)、dbhub.toml、redis 脚本与 env；skywalking 同步 compose.yaml、config/、init-mcp.py 与 .env(0600)"
@@ -521,9 +521,9 @@
       "dot": "cyan",
       "title": "网络与端口路径",
       "items": [
-        "mcp-hub：150 仅发布 loopback 18084；external 网络解析 150 MySQL 容器名 mysql 并出网 NAT 访问 123 MySQL；150 Redis 用同网解析 redis，123 Redis 经 bridge 到 LAN IP:6379",
-        "SkyWalking：OAP 同时接 storage 与业务网络，别名 skw-oap:11800 接收 Agent；BanyanDB/OAP 不发布宿主机端口；UI 默认 127.0.0.1:18081→8081",
-        "MCP 访问：mysql 隧道 18084；redis 直接 ssh -T stdio；SkyWalking 隧道 18082→UI 实际绑定 IP:18081，MCP URL http://127.0.0.1:18082/api/mcp",
+        "mcp-hub：当前 150 发布内网 192.168.1.150:18084（模板默认 loopback 18084）；external 网络解析 150 MySQL 容器名 mysql 并出网 NAT 访问 123 MySQL；150 Redis 用同网解析 redis，123 Redis 经 bridge 到 LAN IP:6379",
+        "SkyWalking：OAP 同时接 storage 与业务网络，别名 skw-oap:11800 接收 Agent；BanyanDB/OAP 不发布宿主机端口；UI 当前 192.168.1.150:18081→8081（模板默认 127.0.0.1:18081）",
+        "MCP 访问：mysql 直连 http://192.168.1.150:18084/mcp；redis 直接 ssh -T stdio；SkyWalking 直连 http://192.168.1.150:18081/api/mcp；当前环境无本地隧道",
         "依赖 123 既有 3306/6379 发布；18083 已被 EMQX 占用；不新增业务中间件宿主机端口暴露"
       ]
     },
@@ -543,7 +543,7 @@
       "items": [
         "采集与查询链路：业务服务 JVM 挂载 Java Agent 9.8.0 → 探针上报 trace / metrics 到 OAP :11800 → OAP 解析聚合写入 BanyanDB :17912（trace / measure / stream / property）→ Horizon UI 经 MCP 调用触发 OAP GraphQL :12800 查询 → OAP 从 BanyanDB 读回 trace / 拓扑结果返回 UI",
         "日志边界：当前业务日志与 Agent 日志只写本地文件（logs/agent），未开启日志采集；设置保留期 TTL 不会启用日志分组",
-        "固定版本：OAP 11.1.0 + BanyanDB 0.11.0 + Horizon UI 1.1.0；OAP/BanyanDB 不发布宿主机端口，UI 默认 127.0.0.1:18081",
+        "固定版本：OAP 11.1.0 + BanyanDB 0.11.0 + Horizon UI 1.1.0；OAP/BanyanDB 不发布宿主机端口，UI 当前 192.168.1.150:18081（模板默认 127.0.0.1:18081）",
         "Horizon 启用只读 MCP 与内置 readonly 模板（/api/mcp、mcp-viewer、secrets/api-tokens.json）；内置 AI、source-map 与 debug log 关闭",
         "接入与回滚：7 个业务服务 Agent 接入，Gateway 与 Java 21 / Spring MVC 6 使用独立 Agent 副本；数据保留 1 天，回滚按模块备份仅重建目标组件"
       ]

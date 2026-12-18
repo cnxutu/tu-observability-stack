@@ -1,6 +1,6 @@
 # Magpie 接入 MCP Hub
 
-先阅读 [接入公共入口](../access.md)：令牌保存、SSH 隧道、端点登记表、节点后缀和通用验证。
+先阅读 [接入公共入口](../access.md)：令牌保存、直连端点（及备用隧道）、端点登记表、节点后缀和通用验证。
 
 Magpie（usemagpie.ai）是本机 AI 网关与多 agent 管理应用，通过 Library 的 MCP 服务器把 HTTP MCP 提供给被勾选的 agent。本页命令基于本机实测 `magpie 0.1.6497` 的 `magpie library mcp --help`（支持 `add/set/show/off/on/rm`、`magpie library sync`、`magpie library mcp router on|off`）；升级 Magpie 后先重跑 `--help` 核对参数名与语法再按本页操作。Library 支持两类服务器：URL（HTTP，如 `mysql`）与命令（stdio，如 `redis-150`/`redis-123`，命令本身放在 `--` 之后）。
 
@@ -8,7 +8,7 @@ Magpie（usemagpie.ai）是本机 AI 网关与多 agent 管理应用，通过 Li
 
 ## 前置
 
-1. 按接入公共入口保存本机令牌文件（`mysql.token`）并启动到 150 的 SSH 隧道（转发 18084）；Magpie 进程必须能访问本机端点 `127.0.0.1:18084`。
+1. 按接入公共入口保存本机令牌文件（`mysql.token`）；Magpie 进程必须能访问当前直连端点 `http://192.168.1.150:18084/mcp`（默认 loopback 部署则另起 SSH 隧道并访问 `127.0.0.1:18084`）。
 2. 确认 `MYSQL_MCP_TOKEN` 在 Magpie（以及它给 agent 写入的变量展开环境）中可见；不要把令牌值直接写进命令行、Library 设置或对话。
 
 ## 配置（CLI 路径）
@@ -16,10 +16,10 @@ Magpie（usemagpie.ai）是本机 AI 网关与多 agent 管理应用，通过 Li
 在 Magpie Library 中添加一个 Streamable HTTP 服务器（名称 `mysql` 与端点登记表一致）。PowerShell 中用单引号包住 header 参数，让 `${MYSQL_MCP_TOKEN}` 保持字面量交给 Magpie 展开：
 
 ~~~powershell
-magpie library mcp add mysql http://127.0.0.1:18084/mcp 'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local
+magpie library mcp add mysql http://192.168.1.150:18084/mcp 'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local
 ~~~
 
-参数说明：`<url>` 是隧道后的本机 MCP 端点；`header=K=V` 为请求头，按 usemagpie.ai 文档 header/env 中的 `${NAME}` 会按各 agent 的变量语法展开（本机接入时需实测确认变量展开位置与由哪个进程读取）；`agents=` 限定获得该服务器的 agent（写真实 agent 名，如 `codex`、`hermes`，不要照抄占位符 `<agent1,agent2>`，未知名字会报 `unknown agent`）；`timeout=` 是 agent 等待服务器启动的秒数，`call-timeout=` 是单次工具调用秒数；`--local` 让服务器只留在本机，不随 Magpie 同步带到其它电脑（避免把带令牌头的配置同步出去）。
+参数说明：`<url>` 是当前环境的 150 直连 MCP 端点（默认 loopback 部署用隧道后的 `http://127.0.0.1:18084/mcp`）；`header=K=V` 为请求头，按 usemagpie.ai 文档 header/env 中的 `${NAME}` 会按各 agent 的变量语法展开（本机接入时需实测确认变量展开位置与由哪个进程读取）；`agents=` 限定获得该服务器的 agent（写真实 agent 名，如 `codex`、`hermes`，不要照抄占位符 `<agent1,agent2>`，未知名字会报 `unknown agent`）；`timeout=` 是 agent 等待服务器启动的秒数，`call-timeout=` 是单次工具调用秒数；`--local` 让服务器只留在本机，不随 Magpie 同步带到其它电脑（避免把带令牌头的配置同步出去）。
 
 Magpie 报缺少 token / 401 时：`magpie library mcp show mysql` 只显示 `${MYSQL_MCP_TOKEN}` 模板，不会显示真实值；按 [接入公共入口的“本机令牌获取与配置（Windows）”](access.md#本机令牌获取与配置windows) 从 150 的 `/home/data/mcp-hub/.env`（`MYSQL_MCP_AUTH_TOKEN`）取到本机 `mysql.token`，并把 `MYSQL_MCP_TOKEN` 写入当前会话或用户级环境变量，重启 Magpie 与对应 agent 后重试。
 
@@ -29,7 +29,7 @@ Windows 环境注意（PowerShell / cmd.exe 引号不同）：
 - cmd.exe：单引号不是引号，`'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}'` 会被拆成多个参数并报 `magpie: a server by URL takes nothing after it`；改用双引号包住整个 header 参数（cmd 不会展开 `${...}`）：
 
 ~~~bat
-magpie library mcp add mysql http://127.0.0.1:18084/mcp "header=Authorization=Bearer ${MYSQL_MCP_TOKEN}" agents=hermes timeout=30 call-timeout=120 --local
+magpie library mcp add mysql http://192.168.1.150:18084/mcp "header=Authorization=Bearer ${MYSQL_MCP_TOKEN}" agents=hermes timeout=30 call-timeout=120 --local
 ~~~
 
 Redis（stdio 命令服务器，无常驻服务/端口/令牌）在 Library 中添加两个命令服务器（`--` 之后是完整命令与参数；`agents=codex` 按需替换为真实 agent）：
@@ -45,7 +45,7 @@ magpie library mcp add redis-123 agents=codex timeout=30 call-timeout=120 --loca
 
 ## 配置（应用 GUI 等价路径）
 
-Magpie 应用 → Library → MCP → 添加 URL 服务器：传输类型为 Streamable HTTP / HTTP，名称 `mysql`、URL `http://127.0.0.1:18084/mcp`，Authorization 请求头按上面同名字段填写；保存后在 Library 中点开 `mysql` 确认被勾选的 agent 一致。GUI 与 CLI 改的是同一份 Library 设置，二选一即可，不要重复添加同名服务器。
+Magpie 应用 → Library → MCP → 添加 URL 服务器：传输类型为 Streamable HTTP / HTTP，名称 `mysql`、URL `http://192.168.1.150:18084/mcp`（默认 loopback 部署经隧道时用 `http://127.0.0.1:18084/mcp`），Authorization 请求头按上面同名字段填写；保存后在 Library 中点开 `mysql` 确认被勾选的 agent 一致。GUI 与 CLI 改的是同一份 Library 设置，二选一即可，不要重复添加同名服务器。
 
 ## 与 agent 配置的关系
 
@@ -66,7 +66,7 @@ Magpie 应用 → Library → MCP → 添加 URL 服务器：传输类型为 Str
 | 现象 | 常见原因与处理 |
 | --- | --- |
 | agent 里看不到 `mysql` | 没有勾选对应 agent；或该 agent 属于 Magpie 判定“保留自身条目”的类型；或仍残留旧 `mysql-150`/`mysql-123` 条目未改为单 `mysql`；看 `magpie library` 的原因说明。 |
-| 401 | `MYSQL_MCP_TOKEN` 未被 Magpie/agent 进程读到或未展开，或隧道未启动，或用了旧节点令牌变量（当前只有单一 `MYSQL_MCP_TOKEN`）。 |
+| 401 | `MYSQL_MCP_TOKEN` 未被 Magpie/agent 进程读到或未展开，或请求无法到达 `192.168.1.150:18084`（默认 loopback 部署则检查隧道），或用了旧节点令牌变量（当前只有单一 `MYSQL_MCP_TOKEN`）。 |
 | 150 的 source 正常、123 的 source 报 Access denied / 查询失败 | 150 MySQL 正常但 123 失败时，检查 123 MySQL 账号来源与 150 出网 IP、123 的 3306 是否可达（见部署手册第 6 节）。 |
 | 与 Codex 手工条目重复 | Magpie 也给 Codex 写了 `mysql` 条目；只保留一个来源，另一个移除或 `magpie library mcp off mysql` 暂停。 |
 | Codex 看到工具但调用报 `404 magpie gives Codex no server called redis-150` | Magpie 网关未加载新加/改过的 Library 条目，或刚切换过 router：重启 Magpie（退出托盘/应用再打开），再重开 Codex 会话（旧会话仍指向失效的 `/mcp/run/redis-150`）。 |

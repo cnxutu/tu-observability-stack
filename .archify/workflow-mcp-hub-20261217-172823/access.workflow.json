@@ -57,7 +57,7 @@
   "groups": [
     {
       "id": "g_mysql",
-      "label": "Streamable HTTP：SSH 隧道 + Bearer 令牌",
+      "label": "Streamable HTTP：当前直连 150:18084 + Bearer 令牌",
       "lane": "mysql_path",
       "fromCol": 2,
       "toCol": 5,
@@ -83,7 +83,7 @@
   "mainPath": [
     "prep",
     "choose",
-    "my_tunnel",
+    "my_direct",
     "my_entry",
     "my_dbhub",
     "my_data"
@@ -127,13 +127,13 @@
       ]
     },
     {
-      "id": "my_tunnel",
+      "id": "my_direct",
       "lane": "mysql_path",
       "col": 2,
       "type": "security",
-      "label": "启动 SSH 隧道 18084",
-      "sublabel": "ssh -N -L 127.0.0.1:18084",
-      "tag": "保持终端运行",
+      "label": "确认直连 150:18084",
+      "sublabel": "无本地监听 · Bearer 令牌",
+      "tag": "当前环境直连",
       "sources": [
         {
           "path": "mcp-hub/docs/access.md",
@@ -302,13 +302,13 @@
       ]
     },
     {
-      "id": "sk_tunnel",
+      "id": "sk_direct",
       "lane": "sky_path",
       "col": 2,
       "type": "security",
-      "label": "启动 SSH 隧道 18082",
-      "sublabel": "ssh -N -L 18082:<UI绑定IP>:18081",
-      "tag": "保持终端运行",
+      "label": "确认直连 150:18081",
+      "sublabel": "无本地监听 · Bearer 令牌",
+      "tag": "当前环境直连",
       "sources": [
         {
           "path": "skywalking/docs/mcp.md",
@@ -394,7 +394,7 @@
     },
     {
       "from": "choose",
-      "to": "my_tunnel",
+      "to": "my_direct",
       "label": "MySQL：Streamable HTTP",
       "variant": "emphasis"
     },
@@ -405,7 +405,7 @@
       "variant": "dashed"
     },
     {
-      "from": "my_tunnel",
+      "from": "my_direct",
       "to": "my_entry"
     },
     {
@@ -434,12 +434,12 @@
     },
     {
       "from": "choose",
-      "to": "sk_tunnel",
+      "to": "sk_direct",
       "label": "SkyWalking：Streamable HTTP",
       "variant": "emphasis"
     },
     {
-      "from": "sk_tunnel",
+      "from": "sk_direct",
       "to": "sk_entry"
     },
     {
@@ -458,10 +458,10 @@
       "dot": "emerald",
       "title": "三条接入通道",
       "items": [
-        "mysql：常驻 DBHub 2.2.0，Streamable HTTP 端点 http://127.0.0.1:18084/mcp，单 Bearer 令牌覆盖 150/123 共 14 个 source、28 个工具",
+        "mysql：常驻 DBHub 2.2.0，Streamable HTTP 端点 http://192.168.1.150:18084/mcp，单 Bearer 令牌覆盖 150/123 共 14 个 source、28 个工具",
         "redis-150/redis-123：无常驻容器、无端口/令牌，经 SSH stdio 拉起 mcp/redis，暴露 53 个工具（含写工具）",
-        "SkyWalking：Horizon UI 1.1.0 内置 Streamable HTTP MCP（POST /api/mcp），UI 仅 loopback 18081，经 SSH 隧道 18082 访问，Bearer token 对应 mcp-viewer 只读角色",
-        "客户端的 mysql / skywalking 走隧道，redis 由客户端直接 ssh -T 启动远端脚本"
+        "SkyWalking：Horizon UI 1.1.0 内置 Streamable HTTP MCP（POST /api/mcp），当前 UI 绑定 192.168.1.150:18081 直连，Bearer token 对应 mcp-viewer 只读角色",
+        "客户端的 mysql / skywalking 当前直连 150 内网 IP，无需本地隧道；redis 由客户端直接 ssh -T 启动远端脚本"
       ]
     },
     {
@@ -469,7 +469,7 @@
       "title": "客户端路线与注意项",
       "items": [
         "Magpie Library：mysql 用 URL 服务器，redis 用命令服务器（-- 之后写 ssh.exe ... redis-mcp.sh <node>）；agents 写真实 agent 名",
-        "Codex 直连：mysql 用 url + bearer_token_env_var；redis 用 command + args；skywalking 用 [mcp_servers.skywalking] url=http://127.0.0.1:18082/api/mcp + bearer_token_env_var=SKYWALKING_MCP_TOKEN",
+        "Codex 直连：mysql 用 url + bearer_token_env_var；redis 用 command + args；skywalking 用 [mcp_servers.skywalking] url=http://192.168.1.150:18081/api/mcp + bearer_token_env_var=SKYWALKING_MCP_TOKEN",
         "同名条目只保留一处来源；新增/修改 Library 条目或切换 router 后重启 Magpie；daemon 启动时固化环境，设置令牌后必要时重启 app-server daemon",
         "SkyWalking MCP 令牌由 scripts/init-mcp.py 生成，本地受限文件保存（建议 skywalking-mcp.token），不写进 TOML 明文"
       ]
@@ -481,19 +481,19 @@
         "mysql：/healthz 200；无令牌/错令牌 401；tools/list 28 个；SELECT 1 成功且写入返回只读拒绝",
         "redis：initialize 返回 Redis MCP Server；tools/list 53 个；dbsize 分别命中 150/123 的 db0",
         "skywalking：initialize / tools/list 成功，再调用 list_services / show_traces；匿名拒绝、mcp-viewer 仅 viewer、admin UI 登录正常",
-        "Redis 现成镜像无工具白名单、复用业务口令，开发环境接受；不要指向生产或不可信网络；回退：codex mcp remove / magpie library mcp rm；停隧道；令牌轮换见各自文档"
+        "Redis 现成镜像无工具白名单、复用业务口令，开发环境接受；不要指向生产或不可信网络；回退：codex mcp remove / magpie library mcp rm；令牌轮换见各自文档"
       ]
     },
     {
       "dot": "rose",
       "title": "常见失败处理",
       "items": [
-        "连接被拒 / 超时：确认 SSH 隧道仍在运行，检查 127.0.0.1:18084；系统代理可能劫持 loopback，用 --noproxy '*'",
+        "连接被拒 / 超时：确认 150 正在监听 192.168.1.150:18084 且 Host 允许；用 curl.exe --noproxy '*' 直连 /healthz；备用 loopback 部署才检查 SSH 隧道",
         "401：检查 MYSQL_MCP_TOKEN 是否注入实际发起连接的进程，变量名与端点表一致；/healthz 免鉴权不能判断令牌",
         "123 source 报 Access denied：核对 123 账号来源与 150 出网 NAT 源 192.168.1.150、3306 可达与 HOST 变量，不放宽为 %",
         "Redis 调用 404 no server：重启 Magpie 并重开 Codex 会话；检查 redis-mcp.sh 755/LF、env 0600、镜像 digest 是否存在",
-        "SkyWalking 连接 401/405：核对隧道目的为 UI 实际绑定 IP、SKYWALKING_MCP_TOKEN 是否生效；GET /api/mcp 405 属预期，MCP 用 POST",
-        "SkyWalking 隧道端口与 UI：隧道本机 18082 转发到 UI 实际绑定 IP:18081；只改绑定 IP 时需同步隧道目的地址"
+        "SkyWalking 连接 401/405：核对直连 URL http://192.168.1.150:18081/api/mcp 与 SKYWALKING_MCP_TOKEN 是否生效；GET /api/mcp 405 属预期，MCP 用 POST",
+        "SkyWalking 绑定地址：当前 UI_BIND_IP=192.168.1.150；若回退 loopback 模板则改用 127.0.0.1:18081 并起隧道"
       ]
     }
   ]

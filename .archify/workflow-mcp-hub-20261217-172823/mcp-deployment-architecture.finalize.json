@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "ok": true,
+  "ok": false,
   "command": "finalize",
-  "status": "pass",
+  "status": "fail",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-17T09:55:58.187Z",
+  "startedAt": "2026-12-18T02:51:10.250Z",
   "specification": {
-    "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
-    "sha256": "18757438fccbcca23bc0593a97037434965426dc7d3a6ad19104c315d3dcff50",
-    "bytes": 6564
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
+    "sha256": "56a053f437a71439c5d0d213219e0a32339cfc687f9ef1069950445928b5e954",
+    "bytes": 14086
   },
   "artifact": {
-    "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
-    "sha256": "a160a5094f474caf6e42879b0a0d22f5f0d62491342e92f2f7fd9589ca73a0fb",
-    "bytes": 958962
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+    "sha256": "8a8cdee0926696d2a4fafe4202f91861d182a5440f79dbcebb5379d3d8bb9f17",
+    "bytes": 975318
   },
   "stages": {
     "validate": {
@@ -27,8 +27,8 @@
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "deliver",
         "architecture",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
         "--quality",
         "showcase",
         "--repo-root",
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "18757438fccbcca23bc0593a97037434965426dc7d3a6ad19104c315d3dcff50",
-          "bytes": 6564
+          "sha256": "56a053f437a71439c5d0d213219e0a32339cfc687f9ef1069950445928b5e954",
+          "bytes": 14086
         },
         "validation": {
           "checksPassed": 9,
@@ -56,14 +56,14 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1316,
+      "durationMs": 889,
       "command": [
         "D:\\develop\\environment\\nodejs\\node.exe",
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "deliver",
         "architecture",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
         "--quality",
         "showcase",
         "--repo-root",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "cc8055d1-868c-46e9-b98f-826ecaf9a092",
+        "receiptId": "b9b50e6d-04cf-4918-a7be-ad0916f667ff",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
-        "output": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+        "input": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
+        "output": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
         "specification": {
-          "sha256": "18757438fccbcca23bc0593a97037434965426dc7d3a6ad19104c315d3dcff50",
-          "bytes": 6564
+          "sha256": "56a053f437a71439c5d0d213219e0a32339cfc687f9ef1069950445928b5e954",
+          "bytes": 14086
         },
         "artifact": {
-          "sha256": "a160a5094f474caf6e42879b0a0d22f5f0d62491342e92f2f7fd9589ca73a0fb",
-          "bytes": 958962
+          "sha256": "8a8cdee0926696d2a4fafe4202f91861d182a5440f79dbcebb5379d3d8bb9f17",
+          "bytes": 975318
         },
         "validation": {
           "checksPassed": 9,
@@ -98,7 +98,8 @@
           "verified": true,
           "repository": "https://github.com/cnxutu/tu-observability-stack",
           "revision": "d23deecc968318c5db32fe42dab969e36faa308d",
-          "references": 14
+          "references": 25,
+          "linkMode": "local-only"
         },
         "update": {
           "status": "unavailable",
@@ -116,20 +117,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 232,
+      "durationMs": 250,
       "command": [
         "D:\\develop\\environment\\nodejs\\node.exe",
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "check",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+        "file": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
         "artifact": {
-          "sha256": "a160a5094f474caf6e42879b0a0d22f5f0d62491342e92f2f7fd9589ca73a0fb",
-          "bytes": 958962
+          "sha256": "8a8cdee0926696d2a4fafe4202f91861d182a5440f79dbcebb5379d3d8bb9f17",
+          "bytes": 975318
         },
         "checks": [
           {
@@ -190,22 +191,22 @@
           },
           "metrics": {
             "properCrossings": 0,
-            "resolvedCrossovers": 0,
+            "resolvedCrossovers": 1,
             "ambiguousCorridors": 0,
             "arrowheadCollisions": 0,
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 24.5,
+            "minLabelRouteClearance": 5,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 7.709844559585492,
-            "maxBends": 2,
-            "routesOverSuggestedBends": 0,
-            "maxStretch": 1.163,
+            "minProjectedNodeTextPx": 6.932727272727272,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 1,
+            "maxStretch": 1.078,
             "routesOverSuggestedStretch": 0,
-            "minSegmentPx": 24,
-            "minInteriorSegmentPx": 137.4,
+            "minSegmentPx": 38,
+            "minInteriorSegmentPx": 129,
             "shortSegmentCount": 0,
             "shortEndpointSegmentCount": 0,
             "shortInteriorSegmentCount": 0,
@@ -218,16 +219,52 @@
             "microSegmentPx": 8
           },
           "routeReview": {
-            "crossings": [],
-            "detours": []
+            "crossings": [
+              {
+                "left": {
+                  "id": "dbhub_mysql123",
+                  "from": "dbhub",
+                  "to": "mysql123",
+                  "label": "MySQL · 150 出网 NAT",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "right": {
+                  "id": "agent_mount",
+                  "from": "business_apps",
+                  "to": "agent_probe",
+                  "label": "挂载 Agent",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  479,
+                  506
+                ]
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "dbhub_mysql123",
+                  "from": "dbhub",
+                  "to": "mysql123",
+                  "label": "MySQL · 150 出网 NAT",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "bends": 4,
+                "stretch": 1
+              }
+            ]
           },
           "leadingSpace": {
             "measured": true,
-            "emptyTopPx": 48,
-            "emptyTopRatio": 0.05,
-            "occupiedTop": 48,
+            "emptyTopPx": 40,
+            "emptyTopRatio": 0.038,
+            "occupiedTop": 40,
             "viewBoxTop": 0,
-            "canvasHeight": 952,
+            "canvasHeight": 1060,
             "typicalNodeHeight": 72,
             "reviewSuggested": false
           },
@@ -238,796 +275,157 @@
             "actualBudgetPx": 930,
             "limit": "legacy",
             "requestedTargetPx": 7.5,
-            "requestedTargetMet": true,
+            "requestedTargetMet": false,
             "hardFloorPx": 6,
             "hardFloorMet": true,
             "minimumOwner": {
               "kind": "edge",
-              "id": "client_dbhub",
-              "from": "client",
-              "to": "dbhub"
+              "id": "ui_oap",
+              "from": "horizon_ui",
+              "to": "oap"
             },
-            "minimumSourceTextPx": 8,
-            "minimumProjectedTextPx": 7.709844559585492,
-            "semanticTextCount": 27
+            "minimumSourceTextPx": 8.2,
+            "minimumProjectedTextPx": 6.932727272727272,
+            "semanticTextCount": 44
           },
-          "issues": []
+          "issues": [
+            {
+              "severity": "info",
+              "code": "composition/label-arrowhead-mask",
+              "label": "探针上报 :11800",
+              "labelRelationship": {
+                "id": "agent_oap",
+                "from": "agent_probe",
+                "to": "oap",
+                "label": "探针上报 :11800",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "otherRelationship": {
+                "id": "agent_oap",
+                "from": "agent_probe",
+                "to": "oap",
+                "label": "探针上报 :11800",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "labelRect": {
+                "x": 704,
+                "y": 486,
+                "width": 82,
+                "height": 14
+              },
+              "detail": "Label \"探针上报 :11800\" covers an arrowhead of relationship id \"agent_oap\" (\"agent_probe\" -> \"oap\")."
+            },
+            {
+              "severity": "info",
+              "code": "composition/label-route-ownership",
+              "label": "挂载 Agent",
+              "labelRelationship": {
+                "id": "agent_mount",
+                "from": "business_apps",
+                "to": "agent_probe",
+                "label": "挂载 Agent",
+                "collectionIndex": 11,
+                "artifactIndex": 12
+              },
+              "otherRelationship": {
+                "id": "dbhub_mysql123",
+                "from": "dbhub",
+                "to": "mysql123",
+                "label": "MySQL · 150 出网 NAT",
+                "collectionIndex": 5,
+                "artifactIndex": 6
+              },
+              "ownClearance": 6,
+              "otherClearance": 5,
+              "labelRect": {
+                "x": 416,
+                "y": 486,
+                "width": 58,
+                "height": 14
+              },
+              "detail": "Label \"挂载 Agent\" is closer to relationship id \"dbhub_mysql123\" (\"dbhub\" -> \"mysql123\") than to its own route."
+            }
+          ]
         },
         "provenance": "current",
-        "deliveryReceiptId": "cc8055d1-868c-46e9-b98f-826ecaf9a092"
+        "deliveryReceiptId": "b9b50e6d-04cf-4918-a7be-ad0916f667ff"
       }
     },
     "browser-check": {
-      "status": "pass",
-      "exitCode": 0,
-      "durationMs": 1902,
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 30,
       "command": [
         "D:\\develop\\environment\\nodejs\\node.exe",
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "browser-check",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
         "--json",
-        "--require-provenance"
+        "--require-provenance",
+        "--out-dir",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823"
       ],
       "execution": "in-process",
       "receipt": {
         "schemaVersion": 1,
-        "ok": true,
+        "ok": false,
         "command": "browser-check",
         "evidenceKind": "automated-browser",
-        "status": "pass",
+        "status": "fail",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "cc8055d1-868c-46e9-b98f-826ecaf9a092",
+        "deliveryReceiptId": "b9b50e6d-04cf-4918-a7be-ad0916f667ff",
         "artifact": {
-          "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
-          "sha256": "a160a5094f474caf6e42879b0a0d22f5f0d62491342e92f2f7fd9589ca73a0fb",
-          "bytes": 958962
+          "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+          "sha256": "8a8cdee0926696d2a4fafe4202f91861d182a5440f79dbcebb5379d3d8bb9f17",
+          "bytes": 975318
         },
         "state": {
           "detail": "read",
           "motion": "still"
         },
         "chrome": {
-          "status": "available",
-          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+          "status": "not-checked",
+          "executable": null
         },
-        "diagnostics": [],
+        "diagnostics": [
+          {
+            "code": "viewer/evidence-path-conflict",
+            "severity": "error",
+            "message": "browser-check will not replace the existing unowned evidence path \"D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.browser-check.json\".",
+            "subject": {
+              "artifact": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+              "evidencePath": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.browser-check.json"
+            },
+            "evidence": {
+              "reason": {
+                "code": "ownership-sidecar-path-mismatch"
+              }
+            },
+            "supportedFixes": [
+              "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+            ]
+          }
+        ],
         "containment": {
-          "status": "pass",
+          "status": "fail",
           "policy": "fit-or-reader-declared-readable-vertical-scroll",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 952,
-              "overflowX": false,
-              "overflowY": true,
-              "verticalScrollAccepted": true,
-              "overflowDisposition": "readable-vertical-scroll",
-              "readerLayout": "adaptive",
-              "readerOverflow": "authored",
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 805,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 68,
-                "diagramChromePx": 78,
-                "svgPx": 794,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 6.6735751295336785,
-              "minimumProjectedNonEdgeTextPx": 7.507772020725389,
-              "minimumProjectedEdgeTextPx": 6.6735751295336785,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1018,
-              "overflowX": false,
-              "overflowY": true,
-              "verticalScrollAccepted": true,
-              "overflowDisposition": "readable-vertical-scroll",
-              "readerLayout": "adaptive",
-              "readerOverflow": "authored",
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 805,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 76,
-                "diagramChromePx": 84,
-                "svgPx": 794,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 6.6735751295336785,
-              "minimumProjectedNonEdgeTextPx": 7.507772020725389,
-              "minimumProjectedEdgeTextPx": 6.6735751295336785,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 856,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 76,
-                "diagramChromePx": 84,
-                "svgPx": 844,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 7.0963730569948185,
-              "minimumProjectedNonEdgeTextPx": 7.983419689119171,
-              "minimumProjectedEdgeTextPx": 7.0963730569948185,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1147,
-              "diagramWidth": 1097,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 1082,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "viewports": []
         },
         "themeStates": {
-          "status": "pass",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1440,
-              "height": 900,
-              "requestedTheme": "dark",
-              "resolvedTheme": "dark",
-              "ok": true
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "requestedTheme": "dark",
-              "resolvedTheme": "dark",
-              "ok": true
-            }
-          ]
+          "status": "fail",
+          "viewports": []
         },
         "readability": {
-          "status": "pass",
+          "status": "fail",
           "minimumProjectedNodeTextPx": 6,
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 952,
-              "overflowX": false,
-              "overflowY": true,
-              "verticalScrollAccepted": true,
-              "overflowDisposition": "readable-vertical-scroll",
-              "readerLayout": "adaptive",
-              "readerOverflow": "authored",
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 805,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 68,
-                "diagramChromePx": 78,
-                "svgPx": 794,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 6.6735751295336785,
-              "minimumProjectedNonEdgeTextPx": 7.507772020725389,
-              "minimumProjectedEdgeTextPx": 6.6735751295336785,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1018,
-              "overflowX": false,
-              "overflowY": true,
-              "verticalScrollAccepted": true,
-              "overflowDisposition": "readable-vertical-scroll",
-              "readerLayout": "adaptive",
-              "readerOverflow": "authored",
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 805,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 76,
-                "diagramChromePx": 84,
-                "svgPx": 794,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 6.6735751295336785,
-              "minimumProjectedNonEdgeTextPx": 7.507772020725389,
-              "minimumProjectedEdgeTextPx": 6.6735751295336785,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 856,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 76,
-                "diagramChromePx": 84,
-                "svgPx": 844,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 7.0963730569948185,
-              "minimumProjectedNonEdgeTextPx": 7.983419689119171,
-              "minimumProjectedEdgeTextPx": 7.0963730569948185,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1147,
-              "diagramWidth": 1097,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 1082,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "viewports": []
         },
         "viewerChrome": {
-          "status": "pass",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 952,
-              "overflowX": false,
-              "overflowY": true,
-              "verticalScrollAccepted": true,
-              "overflowDisposition": "readable-vertical-scroll",
-              "readerLayout": "adaptive",
-              "readerOverflow": "authored",
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 805,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 68,
-                "diagramChromePx": 78,
-                "svgPx": 794,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 6.6735751295336785,
-              "minimumProjectedNonEdgeTextPx": 7.507772020725389,
-              "minimumProjectedEdgeTextPx": 6.6735751295336785,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1018,
-              "overflowX": false,
-              "overflowY": true,
-              "verticalScrollAccepted": true,
-              "overflowDisposition": "readable-vertical-scroll",
-              "readerLayout": "adaptive",
-              "readerOverflow": "authored",
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 805,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 76,
-                "diagramChromePx": 84,
-                "svgPx": 794,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 6.6735751295336785,
-              "minimumProjectedNonEdgeTextPx": 7.507772020725389,
-              "minimumProjectedEdgeTextPx": 6.6735751295336785,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 960,
-              "diagramWidth": 856,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 76,
-                "diagramChromePx": 84,
-                "svgPx": 844,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 7.0963730569948185,
-              "minimumProjectedNonEdgeTextPx": 7.983419689119171,
-              "minimumProjectedEdgeTextPx": 7.0963730569948185,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "diagramType": "architecture",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1147,
-              "diagramWidth": 1097,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 1082,
-                "cardsPx": 0,
-                "viewBoxHeight": 952
-              },
-              "viewBoxWidth": 965,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "HTTP :18084（SSH 隧道）",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "client_dbhub",
-                "from": "client",
-                "to": "dbhub"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "status": "fail",
+          "viewports": []
         },
         "captures": {
           "status": "not-requested",
@@ -1037,49 +435,43 @@
         "sidecars": {
           "receipt": "mcp-deployment-architecture.browser-check.json",
           "files": []
-        }
+        },
+        "error": "browser-check will not replace the existing unowned evidence path \"D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.browser-check.json\"."
       }
     }
   },
   "browserCheck": {
     "requested": true,
-    "ran": true
+    "ran": false
   },
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.browser-check.json\".",
+      "subject": {
+        "artifact": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.html",
+        "evidencePath": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-sidecar-path-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
   "evidence": {
-    "receipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.finalize.json",
-    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.finalize-summary.json",
-    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.browser-check.json"
+    "receipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.finalize.json",
+    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.finalize-summary.json",
+    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-deployment-architecture.browser-check.json"
   },
   "visualReview": "not-requested",
-  "repositoryReferences": {
-    "status": "verified",
-    "revision": "d23deecc968318c5db32fe42dab969e36faa308d",
-    "count": 14
-  },
-  "codeAnalysisOffer": {
-    "action": "offer-code-analysis",
-    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
-    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
-    "dependencies": "installed",
-    "diagramButton": true,
-    "quality": "showcase",
-    "start": {
-      "argv": [
-        "D:\\develop\\environment\\nodejs\\node.exe",
-        "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
-        "start",
-        "D:\\workspace\\github\\tu-observability-stack",
-        "--ir",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\deployment.architecture.json",
-        "--quality",
-        "showcase"
-      ]
-    },
-    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
-  },
-  "finishedAt": "2026-12-17T09:56:02.077Z",
-  "durationMs": 3889,
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-18T02:51:12.148Z",
+  "durationMs": 1898,
   "update": {
     "status": "current",
     "installedVersion": "3.3.5",

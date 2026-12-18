@@ -6379,8 +6379,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="794" y="280.2" class="t-backend" font-size="7" text-anchor="middle">不 down 整个 hub</text>
         </g>
 
-        <g id="node-a4" data-node-id="a4" data-node-label="验收 mysql" tabindex="0" role="button" aria-label="聚焦验收 mysql，28 工具 · 401 · 写被拒 · 基线, mysql · Compose 常驻部署（150） › 常驻 DBHub：单服务单端口 › 验收与回滚" aria-pressed="false" data-node-kind="database" data-node-sublabel="28 工具 · 401 · 写被拒 · 基线" data-node-tag="127.0.0.1:18084" data-node-context="mysql · Compose 常驻部署（150） › 常驻 DBHub：单服务单端口 › 验收与回滚">
-          <title>验收 mysql · 28 工具 · 401 · 写被拒 · 基线 · mysql · Compose 常驻部署（150） › 常驻 DBHub：单服务单端口 › 验收与回滚 · 127.0.0.1:18084</title>
+        <g id="node-a4" data-node-id="a4" data-node-label="验收 mysql" tabindex="0" role="button" aria-label="聚焦验收 mysql，28 工具 · 401 · 写被拒 · 基线, mysql · Compose 常驻部署（150） › 常驻 DBHub：单服务单端口 › 验收与回滚" aria-pressed="false" data-node-kind="database" data-node-sublabel="28 工具 · 401 · 写被拒 · 基线" data-node-tag="192.168.1.150:18084 直连" data-node-context="mysql · Compose 常驻部署（150） › 常驻 DBHub：单服务单端口 › 验收与回滚">
+          <title>验收 mysql · 28 工具 · 401 · 写被拒 · 基线 · mysql · Compose 常驻部署（150） › 常驻 DBHub：单服务单端口 › 验收与回滚 · 192.168.1.150:18084 直连</title>
           <rect x="957.5999999999999" y="219" width="148" height="68" rx="8" class="c-mask"/>
           <rect x="957.5999999999999" y="219" width="148" height="68" rx="8" class="c-database" data-animate="node" style="--step:5" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(963.5999999999999 225) scale(0.6875)">
@@ -6389,7 +6389,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
           <text data-node-label="" data-detail-anchor="" x="1030.6" y="240" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">验收 mysql</text>
           <text data-detail="context" x="1031.6" y="257" class="t-muted" font-size="8" text-anchor="middle">28 工具 · 401 · 写被拒 · 基线</text>
-        <text data-detail="fine" x="1031.6" y="275" class="t-database" font-size="7" text-anchor="middle">127.0.0.1:18084</text>
+        <text data-detail="fine" x="1031.6" y="275" class="t-database" font-size="7" text-anchor="middle">192.168.1.150:18084 直连</text>
         </g>
 
         <g id="node-b1" data-node-id="b1" data-node-label="拉取并固定镜像" tabindex="0" role="button" aria-label="聚焦拉取并固定镜像，mcp/redis digest 与脚本一致, redis · stdio 部署（150 脚本 + 150/123 env） › 按会话 stdio：无 compose 服务/端口 › 同步与部署" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="mcp/redis digest 与脚本一致" data-node-tag="内网镜像站" data-node-context="redis · stdio 部署（150 脚本 + 150/123 env） › 按会话 stdio：无 compose 服务/端口 › 同步与部署">
@@ -6776,7 +6776,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>一个 Compose project（mcp-hub），单服务 mysql（mcp-hub-mysql-1），DBHub 2.2.0（Streamable HTTP /mcp + 单 Bearer 令牌），image 固定 tag 不用 latest</li>
-          <li>只发布 127.0.0.1:18084→8080；接入 150 外部网络 mysql-db（inspection-platform-product_star-network）解析 150 MySQL 并出网访问 123</li>
+          <li>当前发布 192.168.1.150:18084→8080 直连（模板默认 127.0.0.1:18084）；接入 150 外部网络 mysql-db（inspection-platform-product_star-network）解析 150 MySQL 并出网访问 123</li>
           <li>volume 只读挂载 ./mysql/config/dbhub.toml，create_host_path:false；14 个 source 对应 28 个工具</li>
           <li>日常更新：备份 → 同步文件 → config --quiet → up -d --no-deps --pull never --wait mysql；不执行整个 hub 的 down</li>
         </ul>
@@ -6803,7 +6803,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>首次部署：确认业务网络、UI 入口与架构 → 本地校验 → 同步配置并备份 → 拉取 3 个固定镜像 → 生成 admin 哈希与 mcp-viewer 凭据 → config --quiet → up -d --wait 启动</li>
           <li>账号与凭据：HORIZON_ADMIN_HASH 与 HORIZON_MCP_VIEWER_HASH 均为本地 Argon2id 哈希；scripts/init-mcp.py 生成 secrets/api-tokens.json（0700/0600）与 .mcp-viewer-token，拒绝覆盖已有凭据</li>
-          <li>网络与端口：OAP 接 storage 网络与业务网络（别名 skw-oap:11800）；BanyanDB/OAP 不发布宿主机端口；UI 默认 127.0.0.1:18081→8081；Horizon MCP 为 Streamable HTTP POST /api/mcp（Bearer 令牌）</li>
+          <li>网络与端口：OAP 接 storage 网络与业务网络（别名 skw-oap:11800）；BanyanDB/OAP 不发布宿主机端口；UI 当前 192.168.1.150:18081→8081（模板默认 127.0.0.1:18081）；Horizon MCP 为 Streamable HTTP POST /api/mcp（Bearer 令牌）</li>
           <li>业务接入：按示例片段给 7 个服务注入 Java Agent 9.8.0；Gateway 与 Java 21 / Spring MVC 6 使用独立 Agent 副本；仅重建目标业务服务，保留原有参数与挂载</li>
           <li>验收/回滚：UI 首页与 /api/health 200、管理员登录、匿名拒绝、MCP initialize/tools/list 与真实 trace；仅 UI 更新或回滚只重建 ui，升级 BanyanDB 需备份与兼容核实</li>
         </ul>

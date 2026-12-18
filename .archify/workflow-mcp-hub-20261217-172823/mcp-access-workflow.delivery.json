@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "1a3c71cb-6402-4476-982a-4f48a6e9b694",
+  "receiptId": "2f5e6b67-f530-4574-9a10-1b8d864d8aee",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
   "output": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
   "specification": {
-    "sha256": "e7524b8dd9474ab63e46bd5652d1bdfade24229c915a51a858f4a6f64c3d9721",
-    "bytes": 13875
+    "sha256": "5ae20f57836c6fa1ed5489b68d8594d5310e74908f4b98443a0cfe4dcbb9471c",
+    "bytes": 13457
   },
   "artifact": {
-    "sha256": "7376d8dd7aec0f7c44d8173910ef97a3442474b2988dcbdd7b6d4e668271e6d3",
-    "bytes": 965137
+    "sha256": "e79ae4447a7beb8cea4f6bbdc3bac9e01cbfd17336643998bb4b8e74e5573a70",
+    "bytes": 965346
   }
 }

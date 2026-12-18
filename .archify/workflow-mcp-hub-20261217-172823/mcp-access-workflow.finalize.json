@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "ok": true,
+  "ok": false,
   "command": "finalize",
-  "status": "pass",
+  "status": "fail",
   "type": "workflow",
   "quality": "showcase",
-  "startedAt": "2026-12-17T09:55:54.485Z",
+  "startedAt": "2026-12-18T02:51:07.902Z",
   "specification": {
-    "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
-    "sha256": "69f8191844831f49ba3c09d5125ac4be7c51fa692aeba0b5e5d32e7997d73610",
-    "bytes": 9946
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
+    "sha256": "5ae20f57836c6fa1ed5489b68d8594d5310e74908f4b98443a0cfe4dcbb9471c",
+    "bytes": 13457
   },
   "artifact": {
-    "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
-    "sha256": "595ce38e75a5ebe6e72ff88b435ffeeb9b71a519349332c0671c0795309252c8",
-    "bytes": 953865
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+    "sha256": "e79ae4447a7beb8cea4f6bbdc3bac9e01cbfd17336643998bb4b8e74e5573a70",
+    "bytes": 965346
   },
   "stages": {
     "validate": {
@@ -27,8 +27,8 @@
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "deliver",
         "workflow",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
         "--quality",
         "showcase",
         "--repo-root",
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "69f8191844831f49ba3c09d5125ac4be7c51fa692aeba0b5e5d32e7997d73610",
-          "bytes": 9946
+          "sha256": "5ae20f57836c6fa1ed5489b68d8594d5310e74908f4b98443a0cfe4dcbb9471c",
+          "bytes": 13457
         },
         "validation": {
           "checksPassed": 9,
@@ -56,14 +56,14 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 944,
+      "durationMs": 774,
       "command": [
         "D:\\develop\\environment\\nodejs\\node.exe",
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "deliver",
         "workflow",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
         "--quality",
         "showcase",
         "--repo-root",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "3861b422-fcd0-42b5-92e6-d9f72e8f43e4",
+        "receiptId": "4aabc01b-a6f6-4e1e-bef0-31b87767ee62",
         "ok": true,
         "command": "deliver",
         "type": "workflow",
-        "input": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
-        "output": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "input": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\access.workflow.json",
+        "output": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
         "specification": {
-          "sha256": "69f8191844831f49ba3c09d5125ac4be7c51fa692aeba0b5e5d32e7997d73610",
-          "bytes": 9946
+          "sha256": "5ae20f57836c6fa1ed5489b68d8594d5310e74908f4b98443a0cfe4dcbb9471c",
+          "bytes": 13457
         },
         "artifact": {
-          "sha256": "595ce38e75a5ebe6e72ff88b435ffeeb9b71a519349332c0671c0795309252c8",
-          "bytes": 953865
+          "sha256": "e79ae4447a7beb8cea4f6bbdc3bac9e01cbfd17336643998bb4b8e74e5573a70",
+          "bytes": 965346
         },
         "validation": {
           "checksPassed": 9,
@@ -98,7 +98,8 @@
           "verified": true,
           "repository": "https://github.com/cnxutu/tu-observability-stack",
           "revision": "d23deecc968318c5db32fe42dab969e36faa308d",
-          "references": 20
+          "references": 28,
+          "linkMode": "local-only"
         },
         "update": {
           "status": "unavailable",
@@ -116,20 +117,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 248,
+      "durationMs": 241,
       "command": [
         "D:\\develop\\environment\\nodejs\\node.exe",
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "check",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "file": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
         "artifact": {
-          "sha256": "595ce38e75a5ebe6e72ff88b435ffeeb9b71a519349332c0671c0795309252c8",
-          "bytes": 953865
+          "sha256": "e79ae4447a7beb8cea4f6bbdc3bac9e01cbfd17336643998bb4b8e74e5573a70",
+          "bytes": 965346
         },
         "checks": [
           {
@@ -196,18 +197,18 @@
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 35.8,
+            "minLabelRouteClearance": 30,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 6.230097087378641,
+            "minProjectedNodeTextPx": 6.023316062176166,
             "maxBends": 0,
             "routesOverSuggestedBends": 0,
             "maxStretch": 1,
             "routesOverSuggestedStretch": 0,
-            "minSegmentPx": 13,
+            "minSegmentPx": 8,
             "minInteriorSegmentPx": null,
-            "shortSegmentCount": 1,
-            "shortEndpointSegmentCount": 1,
+            "shortSegmentCount": 4,
+            "shortEndpointSegmentCount": 4,
             "shortInteriorSegmentCount": 0,
             "microSegmentCount": 0
           },
@@ -239,1267 +240,89 @@
               "kind": "node",
               "id": "my_entry"
             },
-            "minimumSourceTextPx": 6.9,
-            "minimumProjectedTextPx": 6.230097087378641,
-            "semanticTextCount": 24
+            "minimumSourceTextPx": 7.5,
+            "minimumProjectedTextPx": 6.023316062176166,
+            "semanticTextCount": 34
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "3861b422-fcd0-42b5-92e6-d9f72e8f43e4"
+        "deliveryReceiptId": "4aabc01b-a6f6-4e1e-bef0-31b87767ee62"
       }
     },
     "browser-check": {
-      "status": "pass",
-      "exitCode": 0,
-      "durationMs": 1745,
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 30,
       "command": [
         "D:\\develop\\environment\\nodejs\\node.exe",
         "C:\\Users\\44527\\AppData\\Local\\hermes\\skills\\creative\\archify\\bin\\archify.mjs",
         "browser-check",
-        "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
         "--json",
-        "--require-provenance"
+        "--require-provenance",
+        "--out-dir",
+        "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823"
       ],
       "execution": "in-process",
       "receipt": {
         "schemaVersion": 1,
-        "ok": true,
+        "ok": false,
         "command": "browser-check",
         "evidenceKind": "automated-browser",
-        "status": "pass",
+        "status": "fail",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "3861b422-fcd0-42b5-92e6-d9f72e8f43e4",
+        "deliveryReceiptId": "4aabc01b-a6f6-4e1e-bef0-31b87767ee62",
         "artifact": {
-          "path": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
-          "sha256": "595ce38e75a5ebe6e72ff88b435ffeeb9b71a519349332c0671c0795309252c8",
-          "bytes": 953865
+          "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+          "sha256": "e79ae4447a7beb8cea4f6bbdc3bac9e01cbfd17336643998bb4b8e74e5573a70",
+          "bytes": 965346
         },
         "state": {
           "detail": "read",
           "motion": "still"
         },
         "chrome": {
-          "status": "available",
-          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+          "status": "not-checked",
+          "executable": null
         },
-        "diagnostics": [],
+        "diagnostics": [
+          {
+            "code": "viewer/evidence-path-conflict",
+            "severity": "error",
+            "message": "browser-check will not replace the existing unowned evidence path \"D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json\".",
+            "subject": {
+              "artifact": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+              "evidencePath": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json"
+            },
+            "evidence": {
+              "reason": {
+                "code": "ownership-sidecar-path-mismatch"
+              }
+            },
+            "supportedFixes": [
+              "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+            ]
+          }
+        ],
         "containment": {
-          "status": "pass",
+          "status": "fail",
           "policy": "fit-or-reader-declared-readable-vertical-scroll",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 900,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1376,
-              "diagramWidth": 1346,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 52,
-                "diagramChromePx": 78,
-                "svgPx": 719,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 149,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 54,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 149,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 54,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 139,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 44,
-                  "spaceBelowNodesPx": 5
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1000,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1491,
-              "diagramWidth": 1461,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 780,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 162,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 58,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 162,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 58,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 150,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 48,
-                  "spaceBelowNodesPx": 6
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1641,
-              "diagramWidth": 1611,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 860,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 178,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 64,
-                  "spaceBelowNodesPx": 8
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 178,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 64,
-                  "spaceBelowNodesPx": 8
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 166,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 53,
-                  "spaceBelowNodesPx": 6
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1920,
-              "diagramWidth": 1870,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 999,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 207,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 74,
-                  "spaceBelowNodesPx": 9
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 207,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 74,
-                  "spaceBelowNodesPx": 9
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 192,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 62,
-                  "spaceBelowNodesPx": 7
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "viewports": []
         },
         "themeStates": {
-          "status": "pass",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1440,
-              "height": 900,
-              "requestedTheme": "dark",
-              "resolvedTheme": "dark",
-              "ok": true
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "requestedTheme": "dark",
-              "resolvedTheme": "dark",
-              "ok": true
-            }
-          ]
+          "status": "fail",
+          "viewports": []
         },
         "readability": {
-          "status": "pass",
+          "status": "fail",
           "minimumProjectedNodeTextPx": 6,
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 900,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1376,
-              "diagramWidth": 1346,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 52,
-                "diagramChromePx": 78,
-                "svgPx": 719,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 149,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 54,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 149,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 54,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 139,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 44,
-                  "spaceBelowNodesPx": 5
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1000,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1491,
-              "diagramWidth": 1461,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 780,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 162,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 58,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 162,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 58,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 150,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 48,
-                  "spaceBelowNodesPx": 6
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1641,
-              "diagramWidth": 1611,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 860,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 178,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 64,
-                  "spaceBelowNodesPx": 8
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 178,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 64,
-                  "spaceBelowNodesPx": 8
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 166,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 53,
-                  "spaceBelowNodesPx": 6
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1920,
-              "diagramWidth": 1870,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 999,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 207,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 74,
-                  "spaceBelowNodesPx": 9
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 207,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 74,
-                  "spaceBelowNodesPx": 9
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 192,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 62,
-                  "spaceBelowNodesPx": 7
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "viewports": []
         },
         "viewerChrome": {
-          "status": "pass",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 900,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1376,
-              "diagramWidth": 1346,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 52,
-                "diagramChromePx": 78,
-                "svgPx": 719,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 149,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 54,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 149,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 54,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 139,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 89,
-                  "spaceAboveNodesPx": 44,
-                  "spaceBelowNodesPx": 5
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1000,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1491,
-              "diagramWidth": 1461,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 780,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 162,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 58,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 162,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 58,
-                  "spaceBelowNodesPx": 7
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 150,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 96,
-                  "spaceAboveNodesPx": 48,
-                  "spaceBelowNodesPx": 6
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1641,
-              "diagramWidth": 1611,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 860,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 178,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 64,
-                  "spaceBelowNodesPx": 8
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 178,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 64,
-                  "spaceBelowNodesPx": 8
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 166,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 106,
-                  "spaceAboveNodesPx": 53,
-                  "spaceBelowNodesPx": 6
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": null,
-              "diagramType": "workflow",
-              "qualityProfile": "showcase",
-              "primaryLabelCollisions": [],
-              "primaryLabelCheckStatus": "checked",
-              "ok": true,
-              "readerWidth": 1920,
-              "diagramWidth": 1870,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 999,
-                "cardsPx": 0,
-                "viewBoxHeight": 550
-              },
-              "viewBoxWidth": 1030,
-              "workflowLanes": [
-                {
-                  "frameId": "lane-1",
-                  "heightPx": 207,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "my_tunnel",
-                    "my_entry",
-                    "my_dbhub",
-                    "my_data"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 74,
-                  "spaceBelowNodesPx": 9
-                },
-                {
-                  "frameId": "lane-2",
-                  "heightPx": 207,
-                  "nodeCount": 4,
-                  "nodeIds": [
-                    "rd_entry",
-                    "rd_run",
-                    "rd_img",
-                    "rd_data"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 74,
-                  "spaceBelowNodesPx": 9
-                },
-                {
-                  "frameId": "lane-0",
-                  "heightPx": 192,
-                  "nodeCount": 2,
-                  "nodeIds": [
-                    "prep",
-                    "choose"
-                  ],
-                  "nodeSpanPx": 123,
-                  "spaceAboveNodesPx": 62,
-                  "spaceBelowNodesPx": 7
-                }
-              ],
-              "minimumProjectedNodeTextPx": 6.9,
-              "minimumProjectedNonEdgeTextPx": 6.9,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "URL + ${MYSQL_MCP_TOKEN}",
-              "minimumProjectedNodeTextDetail": "context",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "my_entry"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "status": "fail",
+          "viewports": []
         },
         "captures": {
           "status": "not-requested",
@@ -1509,28 +332,43 @@
         "sidecars": {
           "receipt": "mcp-access-workflow.browser-check.json",
           "files": []
-        }
+        },
+        "error": "browser-check will not replace the existing unowned evidence path \"D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json\"."
       }
     }
   },
   "browserCheck": {
     "requested": true,
-    "ran": true
+    "ran": false
   },
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json\".",
+      "subject": {
+        "artifact": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.html",
+        "evidencePath": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-sidecar-path-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
   "evidence": {
-    "receipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize.json",
-    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize-summary.json",
-    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\mcp-hub\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json"
+    "receipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize.json",
+    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.finalize-summary.json",
+    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-access-workflow.browser-check.json"
   },
   "visualReview": "not-requested",
-  "repositoryReferences": {
-    "status": "verified",
-    "revision": "d23deecc968318c5db32fe42dab969e36faa308d",
-    "count": 20
-  },
-  "finishedAt": "2026-12-17T09:55:57.897Z",
-  "durationMs": 3412,
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-18T02:51:09.817Z",
+  "durationMs": 1915,
   "update": {
     "status": "current",
     "installedVersion": "3.3.5",

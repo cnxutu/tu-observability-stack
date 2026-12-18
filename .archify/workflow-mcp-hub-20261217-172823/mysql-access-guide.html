@@ -11,16 +11,18 @@
   <div class="page guide-page">
     <nav class="guide-nav" aria-label="返回导航">
       <a href="./mcp-access-workflow.html">← 返回 MCP 接入流程</a>
+      <a href="./mcp-protocol-history.html">MCP 协议背景</a>
+      <a href="./mcp-http-access-modes.html">隧道 vs 直连</a>
       <a href="./index.html">总览</a>
     </nav>
 
     <header class="guide-hero">
       <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>MySQL · DBHub 2.2.0</div>
       <h1>MySQL MCP 接入指引</h1>
-      <p>通过 150 上的常驻 DBHub 访问 150 / 123 两个 MySQL 节点的只读查询。客户端只需要一条到 150 的 SSH 隧道、一个 Bearer 令牌和一个 <code>mysql</code> MCP 条目。</p>
+      <p>通过 150 上的常驻 DBHub 访问 150 / 123 两个 MySQL 节点的只读查询。当前开发测试环境直接访问 <code>http://192.168.1.150:18084/mcp</code>：客户端只需要直连端点、一个 Bearer 令牌和一个 <code>mysql</code> MCP 条目，不需要本地 SSH 隧道。</p>
       <div class="guide-meta">
         <span>传输：Streamable HTTP</span>
-        <span>端点：<code>http://127.0.0.1:18084/mcp</code></span>
+        <span>端点：<code>http://192.168.1.150:18084/mcp</code></span>
         <span>认证：Bearer 令牌</span>
         <span>工具：28 个（14 source）</span>
       </div>
@@ -30,11 +32,11 @@
       <h2 id="facts-title">接入前先确认</h2>
       <div class="step-card">
         <div class="fact-grid">
-          <div class="fact"><b>服务与容器</b><span><code>mcp-hub-mysql-1</code> running / healthy，只发布 <code>127.0.0.1:18084</code></span></div>
+          <div class="fact"><b>服务与容器</b><span><code>mcp-hub-mysql-1</code> running / healthy，当前发布 <code>192.168.1.150:18084</code>（模板默认 <code>127.0.0.1:18084</code>）</span></div>
           <div class="fact"><b>传输与端点</b><span>Streamable HTTP，<code>POST /mcp</code>；<code>GET /mcp</code> 返回 4xx 属预期</span></div>
           <div class="fact"><b>令牌变量</b><span>服务端 <code>MYSQL_MCP_AUTH_TOKEN</code>；客户端环境变量 <code>MYSQL_MCP_TOKEN</code></span></div>
           <div class="fact"><b>本机令牌文件</b><span>建议受限目录下 <code>mysql.token</code>，仅当前用户可读；不要进仓库 / 命令历史 / 会话</span></div>
-          <div class="fact"><b>SSH 别名</b><span>本机已配置到 150 的 SSH 别名（下方用 <code>&lt;150的SSH别名&gt;</code> 占位）</span></div>
+          <div class="fact"><b>SSH 别名</b><span>仅用于取令牌和 Redis stdio；HTTP MCP 直连不需要隧道（下方用 <code>&lt;150的SSH别名&gt;</code> 占位）</span></div>
           <div class="fact"><b>只读边界</b><span>DBHub 工具白名单 + 各节点 <code>mcp_ro</code> 账号仅 <code>SELECT, SHOW VIEW</code></span></div>
         </div>
         <div class="tip">客户端的 <code>MYSQL_MCP_TOKEN</code> 只需要在真正发起连接的进程里可见。已经运行的 Codex 桌面应用或 app-server daemon 不会自动继承新终端变量。</div>
@@ -83,20 +85,23 @@ icacls $tokenFile /inheritance:r /grant:r "$($env:USERNAME):(R)" /grant:r "SYSTE
     </section>
 
     <section class="guide-section" aria-labelledby="tunnel-title">
-      <h2 id="tunnel-title">第 1 步：启动 SSH 隧道</h2>
+      <h2 id="tunnel-title">第 1 步：确认直连端点</h2>
       <div class="step-card">
-        <div class="step-head"><span class="step-no">1</span><h3>保持一个终端运行隧道</h3></div>
-        <p>隧道只需转发 18084 一个端口：</p>
-        <div class="code-block">
-          <div class="code-head"><span>PowerShell / Bash</span><button class="copy-btn" type="button">复制</button></div>
-          <pre>ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18084:127.0.0.1:18084 &lt;150的SSH别名&gt;</pre>
-        </div>
-        <p>在另一个终端检查健康检查端点（绕过系统代理，代理可能劫持 loopback）：</p>
+        <div class="step-head"><span class="step-no">1</span><h3>直接访问 150 的 18084，不需要本地监听端口</h3></div>
+        <div class="tip"><strong>当前环境说明：</strong>150 的 <code>/home/data/mcp-hub/.env</code> 已设置 <code>MYSQL_MCP_BIND_IP=192.168.1.150</code> 与 <code>MYSQL_MCP_ALLOWED_HOSTS=192.168.1.150</code>（模板默认仍是 <code>127.0.0.1</code>），宿主机监听 <code>192.168.1.150:18084</code>。本机直接连接，不需要启动 <code>ssh -N -L</code> 隧道；本地也不再监听 18084。</div>
+        <p>在本机检查健康检查端点（绕过系统代理，避免代理拦截内网地址）：</p>
         <div class="code-block">
           <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button">复制</button></div>
-          <pre>curl.exe --noproxy '*' http://127.0.0.1:18084/healthz</pre>
+          <pre>curl.exe --noproxy '*' http://192.168.1.150:18084/healthz</pre>
         </div>
-        <p>应返回 <code>200</code>。<code>/healthz</code> 免鉴权，不能用它判断令牌是否有效；没有隧道时本机端口应连不上。</p>
+        <p>应返回 <code>200</code>；<code>/healthz</code> 免鉴权，不能用它判断令牌是否有效。<code>GET /mcp</code> 返回 4xx 属预期，MCP 请求是 <code>POST /mcp</code>。</p>
+        <div class="tip">直连返回 <code>403</code> 时检查 <code>MYSQL_MCP_ALLOWED_HOSTS</code>（容器内 <code>DBHUB_ALLOWED_HOSTS</code>）是否为 <code>192.168.1.150</code>；返回 <code>Connection refused</code> 时检查 150 监听与防火墙。为什么可以直连、与隧道模式的区别见 <a href="./mcp-http-access-modes.html">Streamable HTTP：隧道 vs 直连</a>。</div>
+        <p><strong>备用（模板默认 / 回退）：</strong>若目标机仍绑 <code>127.0.0.1:18084</code>，在另一终端保持隧道，并把客户端 URL 换成 <code>http://127.0.0.1:18084/mcp</code>：</p>
+        <div class="code-block">
+          <div class="code-head"><span>PowerShell / Bash（仅备用）</span><button class="copy-btn" type="button">复制</button></div>
+          <pre>ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18084:127.0.0.1:18084 &lt;150的SSH别名&gt;
+curl.exe --noproxy '*' http://127.0.0.1:18084/healthz</pre>
+        </div>
       </div>
     </section>
 
@@ -110,7 +115,7 @@ icacls $tokenFile /inheritance:r /grant:r "$($env:USERNAME):(R)" /grant:r "SYSTE
           <div class="code-block">
             <div class="code-head"><span>~/.codex/config.toml</span><button class="copy-btn" type="button">复制</button></div>
             <pre>[mcp_servers.mysql]
-url = "http://127.0.0.1:18084/mcp"
+url = "http://192.168.1.150:18084/mcp"
 bearer_token_env_var = "MYSQL_MCP_TOKEN"
 startup_timeout_sec = 30
 tool_timeout_sec = 120</pre>
@@ -132,11 +137,11 @@ codex</pre>
 
         <div class="option-card">
           <h3>方式 B：Magpie Library</h3>
-          <p>Magpie 必须先能访问本机隧道端点 <code>127.0.0.1:18084</code>，且令牌变量 <code>MYSQL_MCP_TOKEN</code> 对 Magpie 进程可见。</p>
+          <p>Magpie 必须先能访问当前直连端点 <code>192.168.1.150:18084</code>（模板默认 loopback 部署则访问隧道端点 <code>127.0.0.1:18084</code>），且令牌变量 <code>MYSQL_MCP_TOKEN</code> 对 Magpie 进程可见。</p>
           <p>在 Magpie Library 添加一个 Streamable HTTP 服务器：</p>
           <div class="code-block">
             <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button">复制</button></div>
-            <pre>magpie library mcp add mysql http://127.0.0.1:18084/mcp 'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local</pre>
+            <pre>magpie library mcp add mysql http://192.168.1.150:18084/mcp 'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local</pre>
           </div>
           <p><code>agents=codex</code> 改为实际使用的 agent 名；不要照抄占位符，否则会报 <code>unknown agent</code>。<code>--local</code> 避免把带令牌头的配置同步到其他电脑。</p>
           <p>加完条目或切换 router 后重启 Magpie（退出托盘/应用再打开），再重开 Codex 会话：</p>
@@ -148,7 +153,7 @@ magpie library sync</pre>
           <div class="warn">如果在 <code>cmd.exe</code> 中执行：PowerShell 的单引号在 cmd 里不是引号，<code>'header=...'</code> 会被拆成多个参数并报 <code>magpie: a server by URL takes nothing after it</code>。请改用 PowerShell，或在 cmd.exe 中用双引号包住整个 header 参数（cmd 不会展开 <code>${...}</code>）：</div>
           <div class="code-block">
             <div class="code-head"><span>cmd.exe 等价命令</span><button class="copy-btn" type="button">复制</button></div>
-            <pre>magpie library mcp add mysql http://127.0.0.1:18084/mcp "header=Authorization=Bearer ${MYSQL_MCP_TOKEN}" agents=hermes timeout=30 call-timeout=120 --local</pre>
+            <pre>magpie library mcp add mysql http://192.168.1.150:18084/mcp "header=Authorization=Bearer ${MYSQL_MCP_TOKEN}" agents=hermes timeout=30 call-timeout=120 --local</pre>
           </div>
           <p><code>magpie library mcp show mysql</code> 可能回显请求头，不要把完整输出贴到会话或日志。</p>
         </div>
@@ -180,11 +185,11 @@ codex mcp remove mysql
 magpie library mcp rm mysql
 magpie library sync</pre>
         </div>
-        <p>停止隧道终端；令牌轮换与撤销见 <code>mcp-hub/docs/access.md</code>：先在服务端 <code>.env</code> 追加新令牌并仅重建 <code>mysql</code>，验证新旧令牌切换后再移除旧值。</p>
+        <p>如使用备用 loopback 隧道，停止隧道终端；令牌轮换与撤销见 <code>mcp-hub/docs/access.md</code>：先在服务端 <code>.env</code> 追加新令牌并仅重建 <code>mysql</code>，验证新旧令牌切换后再移除旧值。</p>
       </div>
     </section>
 
-    <div class="source-note">依据：<code>mcp-hub/docs/access.md</code>（令牌、SSH 隧道、端点与验证）、<code>mcp-hub/docs/access/codex.md</code>、<code>mcp-hub/docs/access/magpie.md</code>；配置路径与命令按本机实际环境替换占位符。</div>
+    <div class="source-note">依据：<code>mcp-hub/docs/access.md</code>（令牌、直连端点与备用隧道、验证）、<code>mcp-hub/docs/access/codex.md</code>、<code>mcp-hub/docs/access/magpie.md</code>；配置路径与命令按本机实际环境替换占位符。</div>
   </div>
   <script src="./assets/guide.js"></script>
 </body>

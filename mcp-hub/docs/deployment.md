@@ -55,7 +55,8 @@
 | `COMPOSE_PROJECT_NAME` | 是 | `mcp-hub` | Compose project 名；容器名为 `mcp-hub-mysql-1` | 改变会让旧容器成为孤儿 |
 | `MYSQL_MCP_IMAGE` | 是 | `bytebase/dbhub:2.2.0` | DBHub 镜像（固定 tag，不用 `latest`） | 换值后仅重建 `mysql` |
 | `MYSQL_MCP_MEMORY_LIMIT` | 否 | `256m` | `mysql` 容器内存上限（空载约 65 MiB） | 变化后重建 `mysql` |
-| `MYSQL_MCP_BIND_IP` | 否 | `127.0.0.1` | 宿主机发布地址（默认仅 loopback，经 SSH 隧道） | 改内网 IP 属暴露面变更，须另批并配置 `DBHUB_ALLOWED_HOSTS` |
+| `MYSQL_MCP_BIND_IP` | 否 | `127.0.0.1` | 宿主机发布地址（模板默认仅 loopback，经 SSH 隧道；当前开发测试环境为 `192.168.1.150` 直连） | 改内网 IP 属暴露面变更，须另批并同步设置 `MYSQL_MCP_ALLOWED_HOSTS` |
+| `MYSQL_MCP_ALLOWED_HOSTS` | 否 | 空 | 内网直连时允许的 Host 主机名/IP（容器内映射 `DBHUB_ALLOWED_HOSTS`，不写端口、不要用 `*`）；当前环境为 `192.168.1.150` | 留空仅允许 loopback；改绑时必须与 `MYSQL_MCP_BIND_IP` 同步并重建 `mysql` |
 | `MYSQL_MCP_PORT` | 否 | `18084` | 宿主机发布端口（映射容器 8080） | 部署前核实未占用；改动同步测试、端点表与客户端 |
 | `MYSQL_MCP_AUTH_TOKEN` | 是 | 空（必填） | 服务 HTTP Bearer 令牌（容器内映射为 `DBHUB_AUTH_TOKEN`，单令牌覆盖 14 个 source）；支持逗号分隔多值轮换 | 客户端环境变量名 `MYSQL_MCP_TOKEN`；改动后重建 `mysql` |
 | `MYSQL_MCP_DB_NETWORK` | 是 | 150 的 MySQL 网络示例 | 150 外部 Docker 网络（须已存在，本模块不创建）；同时提供出网 NAT 访问 123 | 改变后重建 `mysql`；150 账号来源网段与 123 观测到的 NAT 源地址都随之核对 |
@@ -79,10 +80,11 @@
 | `services.mysql.mem_limit/cpus` | `${MYSQL_MCP_MEMORY_LIMIT:-256m}` / `0.5` | 资源上限，避免异常膨胀影响宿主 | 调整后同步 `.env` 并仅重建 `mysql` |
 | `services.mysql.environment.TRANSPORT/PORT/DBHUB_HOST/TZ` | `http` / `8080` / `0.0.0.0` / `Asia/Shanghai` | Streamable HTTP；容器内监听 0.0.0.0 仅为 Docker 端口转发可达；时区配合 TOML `+08:00` | 宿主机暴露由 `ports` 控制；改端口同步 healthcheck URL |
 | `services.mysql.environment.DBHUB_AUTH_TOKEN` | `${MYSQL_MCP_AUTH_TOKEN:?}` | HTTP Bearer 令牌，`/healthz` 免鉴权，其余 `POST /mcp` 需该令牌 | 单令牌覆盖全部 source；轮换后重建 `mysql` |
+| `services.mysql.environment.DBHUB_ALLOWED_HOSTS` | `${MYSQL_MCP_ALLOWED_HOSTS:-}` | Host/Origin 校验（DNS rebinding 保护）；内网直连时允许绑定 IP | 留空仅允许 loopback；当前环境用 `192.168.1.150`；不要用 `*` |
 | `services.mysql.environment.MCP_DB_150_*` | `MCP_DB_150_HOST/USER/PASSWORD: ${MYSQL_MCP_DB_150_*:?}` | 供 dbhub.toml 中 `${MCP_DB_150_*}` 插值（150 的 7 个 source） | 容器内变量名与 TOML 引用固定；口令只经 env 注入 |
 | `services.mysql.environment.MCP_DB_123_*` | `MCP_DB_123_HOST/USER/PASSWORD: ${MYSQL_MCP_DB_123_*:?}` | 供 dbhub.toml 中 `${MCP_DB_123_*}` 插值（123 的 7 个 source） | 123 HOST 必须是 LAN IP，不能写容器名 `mysql` |
 | `services.mysql.command` | `['--config', '/app/dbhub.toml']` | 只加载挂载的合并 TOML，`--config` 不与 `--dsn` 同用 | 保持显式加载 |
-| `services.mysql.ports` | `${MYSQL_MCP_BIND_IP:-127.0.0.1}:${MYSQL_MCP_PORT:-18084}:8080` | 仅发布 loopback 18084 到容器 8080（单端点服务两节点） | 旧 18085 不再使用；改绑内网 IP 需另批并配置 `DBHUB_ALLOWED_HOSTS` |
+| `services.mysql.ports` | `${MYSQL_MCP_BIND_IP:-127.0.0.1}:${MYSQL_MCP_PORT:-18084}:8080` | 模板默认发布 loopback 18084 到容器 8080；当前环境发布 `192.168.1.150:18084` 直连 | 旧 18085 不再使用；改绑内网 IP 需另批并配置 `MYSQL_MCP_ALLOWED_HOSTS` |
 | `services.mysql.volumes` | `./mysql/config/dbhub.toml` → `/app/dbhub.toml` 只读，`create_host_path:false` | 只读挂载合并配置，路径错误不自动建空目录 | 不按节点拆分文件或目录 |
 | `services.mysql.networks` | `[mysql-db]` | 接入 150 的 MySQL 外部网络（解析容器名 `mysql`），并借其出网 NAT 访问 123 LAN IP | 不要额外加入业务默认网络；跨节点依赖 123 既有 3306 暴露 |
 | `services.mysql.healthcheck` | 容器内 Node `fetch` `/healthz`，15s 间隔、5s 超时、10 次重试、15s 启动宽限 | 200 判定健康；用镜像自带 Node；source 为 `lazy`，数据库不可达时容器可能仍 healthy | 验收必须对两节点 source 实际 `execute_sql` 查询，不能只看 healthy |
@@ -240,6 +242,16 @@ docker compose --env-file .env -f compose.yaml ps mysql
 
 改本地仓库 → 静态校验 → 备份目标机对应文件与 `.env` → 同步运行文件 → `docker compose --env-file .env -f compose.yaml config --quiet` → 仅重建 `mysql`（`up -d --no-deps --pull never --wait --wait-timeout 90 mysql`）。`.env` 与 compose 环境变化需重建容器，TOML 热重载但结构调整后也应重建并复验 `tools/list`。不同步仓库根 `scripts/`、`docs/verification.md`；目标机不部署 README、`docs/`。
 
+### 7.5 内网直连变更（当前开发测试环境）
+
+模板默认 loopback + SSH 隧道；当前开发测试环境经授权改为内网直连，改动只涉及 `.env` 与 `compose.yaml` 的 Host 允许项：
+
+1. 备份 `/home/data/mcp-hub/compose.yaml` 与 `.env`（0600）。
+2. `.env` 设置 `MYSQL_MCP_BIND_IP=192.168.1.150`、`MYSQL_MCP_ALLOWED_HOSTS=192.168.1.150`（容器内映射 `DBHUB_ALLOWED_HOSTS`；只写主机名/IP，不写端口，不用 `*`）。
+3. 同步包含 `DBHUB_ALLOWED_HOSTS` 的 `compose.yaml`，执行 `docker compose --env-file .env -f compose.yaml config --quiet` 后仅重建 `mysql`（`up -d --no-deps --pull never --wait --wait-timeout 90 mysql`）。
+4. 验收：150 监听 `192.168.1.150:18084`；本机 `curl.exe --noproxy '*' http://192.168.1.150:18084/healthz` 返回 200；匿名直连 `POST /mcp` 返回 401（不是 403 Host 拒绝）；带正确令牌 `initialize` / `tools/list` 返回 28 个工具。
+5. 回滚：恢复备份的 `compose.yaml` 与 `.env`（`MYSQL_MCP_BIND_IP=127.0.0.1`、清空 `MYSQL_MCP_ALLOWED_HOSTS`），仅重建 `mysql`；客户端 URL 改回 loopback 并恢复 SSH 隧道。
+
 ## 8. 定向运维命令
 
 ~~~bash
@@ -264,12 +276,12 @@ docker compose --env-file .env -f compose.yaml stop mysql
 | --- | --- |
 | 静态/一致性 | `npm test` 通过；目标机与本地 `compose.yaml`、`.env.example`、`mysql/config/dbhub.toml`、`redis/redis-mcp.sh` SHA256 一致，且目标机无 README 或 `docs/` 文档文件；`.env` 权限 0600 且全部变量非空；`redis/redis-mcp-*.env` 权限 0600、各仅 4 个键 |
 | 镜像/运行 | 仅 `mcp-hub-mysql-1` running/healthy、重启次数 0；镜像 ID/平台与预期一致；Redis stdio 无常驻容器、无新增宿主机端口 |
-| 端口/网络 | 宿主机仅发布 `127.0.0.1:18084->8080`；`mysql` 只接 `mysql-db`；旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 与 18085 不存在 |
+| 端口/网络 | 当前环境宿主机发布 `192.168.1.150:18084->8080`（模板默认 `127.0.0.1:18084->8080`）；`mysql` 只接 `mysql-db`；旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 与 18085 不存在 |
 | 隔离/基线 | 150 MySQL、123 MySQL、150/123 Redis、业务与观测容器 ID/StartedAt 未变；目标 MySQL/Redis 端口/配置/数据未变；只读账号授权与预期一致 |
 | 鉴权 | `mysql` 的 `/healthz` 无令牌 200；匿名/错误令牌 `POST /mcp` 为 401；正确令牌 `initialize`、`tools/list` 成功并返回 28 个工具；Redis stdio 经 SSH 拉起后 `initialize`/`tools/list` 成功（53 个工具） |
 | 工具与节点区分 | mysql 工具 id 覆盖两节点各 7 库：`_150`（`b_algorithm_gateway`、`b_inspection_platform`、`c_iot`、`c_system`、`c_tag`、`nacos`、`wvp`）与 `_123`（`b_detect`、`c_iot`、`c_system`、`c_tag`、`f_uav_data_dispatch`、`nacos`、`wvp`）；每个 id 均有 `execute_sql_` 与 `search_objects_`；redis-150 与 redis-123 的 `dbsize` 分别返回 150/123 的 db0 键数 |
 | 只读边界（逐节点） | mysql：`SHOW GRANTS` 各自仅 7 库 `SELECT, SHOW VIEW`；`execute_sql_b_inspection_platform_150` 与 `execute_sql_b_detect_123` 执行 `SELECT 1` 成功；两边提交写/DDL 均被拒绝（`READONLY_VIOLATION`）；`max_rows`、`query_timeout`、时区按样本验证。redis：现成镜像无白名单，写工具可用（开发环境接受，文档写明） |
-| 本机接入 | 经一条 SSH 隧道转发 18084 做 HTTP smoke（见 [接入公共入口](access.md)）；未授权不修改全局客户端配置 |
+| 本机接入 | 当前环境直连 `http://192.168.1.150:18084/healthz` 与 `POST /mcp` 做 HTTP smoke（见 [接入公共入口](access.md)）；默认 loopback 部署经 SSH 隧道转发 18084 |
 | 结论 | 逐项标注 passed / failed / not executed，未决项与最小下一步单列 |
 
 ## 10. 常见故障
@@ -281,7 +293,7 @@ docker compose --env-file .env -f compose.yaml stop mysql
 | 启动失败、网络不存在 | `MYSQL_MCP_DB_NETWORK` 对应外部网络不存在或名字拼错；本模块不创建网络。 |
 | 容器 healthy 但某个节点查询失败 | `lazy = true` 时健康只看 `/healthz`，数据库错误在工具调用时暴露：检查该 source 的 host/账号/网络（150 看容器名 `mysql` 与外部网络；123 看 150→`192.168.1.123:3306` 可达、123 的 3306 发布是否仍在、`MYSQL_MCP_DB_123_HOST` 是否为 LAN IP）。 |
 | 123 报 `Access denied for user 'mcp_ro'@'...'` | 150 容器出网源地址与授权 host 不一致（当前为 `192.168.1.150`）；先核实实际来源与 `SHOW GRANTS`，经批准调整来源，不放宽为 `%`；同时确认密码一致。 |
-| 经隧道 403 / DNS rebinding | 服务只绑远端 loopback 时本机 URL 用 `127.0.0.1`；改绑内网 IP 或别名时需显式配置 `DBHUB_ALLOWED_HOSTS`，不要用 `*` 关闭保护。 |
+| 直连 403 / DNS rebinding | 改绑内网 IP 时需在 `.env` 显式配置 `MYSQL_MCP_ALLOWED_HOSTS`（容器内 `DBHUB_ALLOWED_HOSTS`）为绑定 IP（如 `192.168.1.150`，不写端口），不要用 `*` 关闭保护；只绑 loopback 时本机 URL 用 `127.0.0.1` 或隧道。 |
 | 改了 `.env` 但服务行为没变 | 环境变量在容器启动时注入，必须仅重建 `mysql`；命令要带 `--env-file .env -f compose.yaml` 并在部署目录执行。 |
 | TOML 改了未生效 | DBHub 支持热重载但改后建议仅重建 `mysql` 并复验 `tools/list`；确认挂载源是 `./mysql/config/dbhub.toml`。 |
 | 迁移后仍是旧容器/端口冲突/出现旧 18085 | 旧 `mcp-hub-mysql-150-1`/`mcp-hub-mysql-123-1` 未清理；移除旧容器并确认 compose 只定义 `mysql` 服务 |
@@ -295,4 +307,4 @@ docker compose --env-file .env -f compose.yaml stop mysql
 - 停止整个 hub：在 `/home/data/mcp-hub/` 执行 `docker compose --env-file .env -f compose.yaml down`；不执行 `down -v`、不删 MySQL 数据与业务容器。
 - 单服务回滚：恢复本次备份的 `compose.yaml`、`mysql/config/dbhub.toml` 与 `.env`，仅重建 `mysql`；Redis stdio 回滚见 §6.5.3（删除 `/home/data/mcp-hub/redis/` 即可，不触碰 Redis 本身）。
 - 撤销某节点 source：移除该节点 source 与 `_<node>` 环境变量/映射、重建 `mysql`；在目标节点按批准 `DROP USER`；保留其它节点 source 与 MySQL 数据、其它容器。
-- 限制与边界：单 Bearer 令牌覆盖全部 source，没有按节点/用户的细粒度授权；Redis stdio 无白名单，写工具可用（开发环境边界）；DBHub 只读模式与 MySQL 账号权限都不覆盖字段级脱敏；默认仅 loopback + SSH 隧道、未配置 HTTPS；不要把服务暴露到不可信网络或生产库。
+- 限制与边界：单 Bearer 令牌覆盖全部 source，没有按节点/用户的细粒度授权；Redis stdio 无白名单，写工具可用（开发环境边界）；DBHub 只读模式与 MySQL 账号权限都不覆盖字段级脱敏；模板默认仅 loopback + SSH 隧道，当前开发测试环境使用内网 HTTP 直连、未配置 HTTPS；不要把服务暴露到不可信网络或生产库。
