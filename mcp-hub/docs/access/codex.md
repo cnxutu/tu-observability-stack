@@ -26,10 +26,10 @@ args = ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "<150 的 SSH �
 
 ## 启动与注入令牌
 
-令牌文件按接入公共入口保存到本机受限目录（建议 `mysql.token`），从同一终端读取变量后启动 Codex CLI（PowerShell）：
+令牌文件按接入公共入口保存到本机受限目录（脚本默认 `%USERPROFILE%\.config\mcp-hub\mysql.token`；获取方式与 Windows 环境变量设置见 [接入公共入口的“本机令牌获取与配置（Windows）”](../access.md#本机令牌获取与配置windows)），从同一终端读取变量后启动 Codex CLI（PowerShell）：
 
 ~~~powershell
-$env:MYSQL_MCP_TOKEN = (Get-Content -LiteralPath '<本机受限目录>/mysql.token' -Raw).Trim()
+$env:MYSQL_MCP_TOKEN = (Get-Content -LiteralPath "$env:USERPROFILE\.config\mcp-hub\mysql.token" -Raw).Trim()
 # 另起终端保持 SSH 隧道（-L 127.0.0.1:18084:127.0.0.1:18084）
 codex
 ~~~

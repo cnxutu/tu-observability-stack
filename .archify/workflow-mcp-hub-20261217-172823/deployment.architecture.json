@@ -1,0 +1,552 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MCP 部署拓扑（mcp-hub + SkyWalking）",
+    "locale": "zh-CN",
+    "output": ".archify/workflow-mcp-hub-20261217-172823/mcp-deployment-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/cnxutu/tu-observability-stack",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "d23deecc968318c5db32fe42dab969e36faa308d"
+    },
+    "parentHref": "index.html"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "本机客户端",
+      "sublabel": "Magpie / Codex",
+      "tag": "经 SSH 到 150",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 11,
+          "end_line": 15
+        }
+      ],
+      "pos": [
+        430,
+        40
+      ],
+      "size": [
+        160,
+        72
+      ]
+    },
+    {
+      "id": "deploy_dir",
+      "type": "cloud",
+      "label": "部署目录 /home/data/mcp-hub",
+      "sublabel": "compose.yaml · .env(0600) · redis/",
+      "tag": "只同步运行文件",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 28,
+          "end_line": 47
+        }
+      ],
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        240,
+        72
+      ]
+    },
+    {
+      "id": "dbhub",
+      "type": "backend",
+      "label": "mcp-hub-mysql-1",
+      "sublabel": "DBHub 2.2.0 · 127.0.0.1:18084→8080",
+      "tag": "Streamable HTTP /mcp · Bearer 令牌",
+      "sources": [
+        {
+          "path": "mcp-hub/compose.yaml",
+          "line": 16,
+          "end_line": 73
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 21,
+          "end_line": 23
+        }
+      ],
+      "pos": [
+        240,
+        320
+      ],
+      "size": [
+        220,
+        72
+      ]
+    },
+    {
+      "id": "redis_script",
+      "type": "security",
+      "label": "redis-mcp.sh",
+      "sublabel": "stdio 启动器 · 755 · 无常驻容器",
+      "tag": "mcp/redis 固定 digest",
+      "sources": [
+        {
+          "path": "mcp-hub/redis/redis-mcp.sh",
+          "line": 1,
+          "end_line": 33
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 177,
+          "end_line": 201
+        }
+      ],
+      "pos": [
+        40,
+        660
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "mysql150",
+      "type": "database",
+      "label": "150 MySQL · mysql",
+      "sublabel": "5.7.44 :3306 · 7 库",
+      "tag": "mcp_ro@172.12.5.%",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 15,
+          "end_line": 17
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 29,
+          "end_line": 32
+        }
+      ],
+      "pos": [
+        620,
+        320
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "redis150",
+      "type": "database",
+      "label": "150 Redis · redis",
+      "sublabel": "7.4.3 :6379 · db0",
+      "tag": "REDIS_PASSWORD",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 19,
+          "end_line": 23
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 24,
+          "end_line": 25
+        }
+      ],
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "mysql123",
+      "type": "database",
+      "label": "123 MySQL · mysql",
+      "sublabel": "5.7.44 :3306 已发布 · 7 库",
+      "tag": "mcp_ro@192.168.1.150",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 16,
+          "end_line": 18
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 29,
+          "end_line": 32
+        }
+      ],
+      "pos": [
+        600,
+        900
+      ],
+      "size": [
+        180,
+        72
+      ]
+    },
+    {
+      "id": "redis123",
+      "type": "database",
+      "label": "123 Redis · anti-uav-product-redis-1",
+      "sublabel": "7.4.3 :6379 · db0 接入",
+      "tag": "db1 未接入",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 19,
+          "end_line": 23
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 24,
+          "end_line": 25
+        }
+      ],
+      "pos": [
+        40,
+        900
+      ],
+      "size": [
+        260,
+        72
+      ]
+    },
+    {
+      "id": "banyandb",
+      "type": "database",
+      "label": "skw-banyandb-1",
+      "sublabel": "BanyanDB 0.11.0 · trace/measure/stream",
+      "tag": "TTL 1 天 · data/banyandb",
+      "sources": [
+        {
+          "path": "skywalking/compose.yaml",
+          "line": 10,
+          "end_line": 34
+        },
+        {
+          "path": "skywalking/README.md",
+          "line": 54,
+          "end_line": 60
+        }
+      ],
+      "pos": [
+        800,
+        700
+      ],
+      "size": [
+        230,
+        72
+      ]
+    },
+    {
+      "id": "oap",
+      "type": "backend",
+      "label": "skw-oap-1",
+      "sublabel": "OAP 11.1.0 · 11800 接入 / 12800 查询",
+      "tag": "写 BanyanDB :17912",
+      "sources": [
+        {
+          "path": "skywalking/compose.yaml",
+          "line": 36,
+          "end_line": 75
+        },
+        {
+          "path": "skywalking/README.md",
+          "line": 54,
+          "end_line": 57
+        }
+      ],
+      "pos": [
+        800,
+        470
+      ],
+      "size": [
+        230,
+        72
+      ]
+    },
+    {
+      "id": "horizon_ui",
+      "type": "backend",
+      "label": "skw-ui-1",
+      "sublabel": "Horizon 1.1.0 · 127.0.0.1:18081→8081",
+      "tag": "Streamable HTTP /api/mcp · mcp-viewer 只读",
+      "sources": [
+        {
+          "path": "skywalking/compose.yaml",
+          "line": 77,
+          "end_line": 122
+        },
+        {
+          "path": "skywalking/docs/mcp.md",
+          "line": 1,
+          "end_line": 3
+        },
+        {
+          "path": "skywalking/docs/mcp.md",
+          "line": 5,
+          "end_line": 21
+        }
+      ],
+      "pos": [
+        800,
+        180
+      ],
+      "size": [
+        230,
+        72
+      ]
+    },
+    {
+      "id": "business_apps",
+      "type": "backend",
+      "label": "业务服务（7 个）",
+      "sublabel": "巡检 / IoT / 网关 / 视频等",
+      "tag": "保留原镜像与端口",
+      "sources": [
+        {
+          "path": "skywalking/README.md",
+          "line": 3,
+          "end_line": 5
+        },
+        {
+          "path": "skywalking/README.md",
+          "line": 153,
+          "end_line": 163
+        }
+      ],
+      "pos": [
+        230,
+        470
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "agent_probe",
+      "type": "messagebus",
+      "label": "Java Agent 9.8.0 探针",
+      "sublabel": "采集 trace / metrics",
+      "tag": "Gateway / MVC6 独立副本",
+      "sources": [
+        {
+          "path": "skywalking/README.md",
+          "line": 141,
+          "end_line": 163
+        },
+        {
+          "path": "skywalking/README.md",
+          "line": 3,
+          "end_line": 5
+        }
+      ],
+      "pos": [
+        490,
+        470
+      ],
+      "size": [
+        200,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "150 主机 · 192.168.1.150",
+      "wraps": [
+        "deploy_dir",
+        "dbhub",
+        "redis_script",
+        "mysql150",
+        "redis150",
+        "banyandb",
+        "oap",
+        "horizon_ui",
+        "business_apps",
+        "agent_probe"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Docker 外部网络 inspection-platform-product_star-network",
+      "wraps": [
+        "dbhub",
+        "mysql150",
+        "redis150",
+        "oap",
+        "business_apps",
+        "agent_probe"
+      ],
+      "pad": 14
+    },
+    {
+      "kind": "region",
+      "label": "123 主机 · 192.168.1.123",
+      "wraps": [
+        "mysql123",
+        "redis123"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client_dbhub",
+      "from": "client",
+      "to": "dbhub",
+      "label": "MCP /mcp · 隧道 :18084",
+      "variant": "emphasis"
+    },
+    {
+      "id": "client_redis",
+      "from": "client",
+      "to": "redis_script",
+      "label": "SSH -T · stdio",
+      "variant": "dashed"
+    },
+    {
+      "id": "dir_dbhub",
+      "from": "deploy_dir",
+      "to": "dbhub",
+      "label": "compose + dbhub.toml",
+      "variant": "dashed"
+    },
+    {
+      "id": "dir_redis",
+      "from": "deploy_dir",
+      "to": "redis_script",
+      "label": "脚本 + 0600 env",
+      "variant": "dashed"
+    },
+    {
+      "id": "dbhub_mysql150",
+      "from": "dbhub",
+      "to": "mysql150",
+      "label": "MySQL :3306 · 容器名",
+      "variant": "emphasis"
+    },
+    {
+      "id": "dbhub_mysql123",
+      "from": "dbhub",
+      "to": "mysql123",
+      "label": "MySQL · 150 出网 NAT",
+      "variant": "emphasis"
+    },
+    {
+      "id": "redis_redis150",
+      "from": "redis_script",
+      "to": "redis150",
+      "label": "docker 网络 · REDIS_HOST=redis",
+      "variant": "dashed"
+    },
+    {
+      "id": "redis_redis123",
+      "from": "redis_script",
+      "to": "redis123",
+      "label": "bridge · LAN IP:6379",
+      "variant": "dashed"
+    },
+    {
+      "id": "client_sky",
+      "from": "client",
+      "to": "horizon_ui",
+      "label": "MCP /api/mcp · 隧道 :18082",
+      "variant": "emphasis"
+    },
+    {
+      "id": "oap_banyandb",
+      "from": "oap",
+      "to": "banyandb",
+      "label": "写入 :17912",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui_oap",
+      "from": "horizon_ui",
+      "to": "oap",
+      "label": "MCP 调用 → GraphQL :12800",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent_mount",
+      "from": "business_apps",
+      "to": "agent_probe",
+      "label": "挂载 Agent",
+      "variant": "dashed"
+    },
+    {
+      "id": "agent_oap",
+      "from": "agent_probe",
+      "to": "oap",
+      "label": "探针上报 :11800",
+      "variant": "emphasis"
+    },
+    {
+      "id": "banyandb_oap_read",
+      "from": "banyandb",
+      "to": "oap",
+      "label": "读取 :17912"
+    },
+    {
+      "id": "oap_ui_result",
+      "from": "oap",
+      "to": "horizon_ui",
+      "label": "trace / 拓扑结果"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "常驻与按会话",
+      "items": [
+        "mcp-hub：一个 Compose project（mcp-hub）下的常驻 DBHub 2.2.0（Streamable HTTP /mcp），127.0.0.1:18084，单 Bearer 令牌，14 source / 28 工具",
+        "mcp-hub redis：不是 compose 服务；redis-mcp.sh 由客户端经 SSH 调用，按会话 docker run --rm -i，无宿主机端口与令牌",
+        "SkyWalking：独立 Compose project（skw）运行 BanyanDB + OAP + Horizon UI；Horizon 1.1.0 内置 Streamable HTTP MCP /api/mcp",
+        "目标机只放运行文件：mcp-hub 同步 compose.yaml、.env(0600)、dbhub.toml、redis 脚本与 env；skywalking 同步 compose.yaml、config/、init-mcp.py 与 .env(0600)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "网络与端口路径",
+      "items": [
+        "mcp-hub：150 仅发布 loopback 18084；external 网络解析 150 MySQL 容器名 mysql 并出网 NAT 访问 123 MySQL；150 Redis 用同网解析 redis，123 Redis 经 bridge 到 LAN IP:6379",
+        "SkyWalking：OAP 同时接 storage 与业务网络，别名 skw-oap:11800 接收 Agent；BanyanDB/OAP 不发布宿主机端口；UI 默认 127.0.0.1:18081→8081",
+        "MCP 访问：mysql 隧道 18084；redis 直接 ssh -T stdio；SkyWalking 隧道 18082→UI 实际绑定 IP:18081，MCP URL http://127.0.0.1:18082/api/mcp",
+        "依赖 123 既有 3306/6379 发布；18083 已被 EMQX 占用；不新增业务中间件宿主机端口暴露"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "凭据、只读与边界",
+      "items": [
+        "MySQL 双层只读：DBHub tools 白名单 + readonly/max_rows/query_timeout；各节点专用 mcp_ro 仅 SELECT, SHOW VIEW",
+        "Redis 现成镜像暴露全部 53 个工具（含 set/del/expire），复用既有业务口令（两节点无 aclfile），为开发环境边界",
+        "SkyWalking：Horizon 使用本地 admin 哈希 + mcp-viewer 专用账号与 secrets/api-tokens.json（0700/0600）；MCP token 不接受 Cookie 或管理员密码",
+        "凭据文件均 0600、不入 Git；mcp-hub 单 Bearer 令牌覆盖全部 14 个 source，SkyWalking viewer 是观测目录只读角色，二者都不是字段级脱敏"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "SkyWalking 模块边界",
+      "items": [
+        "采集与查询链路：业务服务 JVM 挂载 Java Agent 9.8.0 → 探针上报 trace / metrics 到 OAP :11800 → OAP 解析聚合写入 BanyanDB :17912（trace / measure / stream / property）→ Horizon UI 经 MCP 调用触发 OAP GraphQL :12800 查询 → OAP 从 BanyanDB 读回 trace / 拓扑结果返回 UI",
+        "日志边界：当前业务日志与 Agent 日志只写本地文件（logs/agent），未开启日志采集；设置保留期 TTL 不会启用日志分组",
+        "固定版本：OAP 11.1.0 + BanyanDB 0.11.0 + Horizon UI 1.1.0；OAP/BanyanDB 不发布宿主机端口，UI 默认 127.0.0.1:18081",
+        "Horizon 启用只读 MCP 与内置 readonly 模板（/api/mcp、mcp-viewer、secrets/api-tokens.json）；内置 AI、source-map 与 debug log 关闭",
+        "接入与回滚：7 个业务服务 Agent 接入，Gateway 与 Java 21 / Spring MVC 6 使用独立 Agent 副本；数据保留 1 天，回滚按模块备份仅重建目标组件"
+      ]
+    }
+  ]
+}

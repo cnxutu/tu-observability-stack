@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MCP Hub 与 SkyWalking 的接入、部署与演化流程图总览">
+  <title>MCP 接入说明 · tu-observability-stack</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>tu-observability-stack · 本地静态总览</div>
+      <h1>MCP 接入说明</h1>
+      <p class="lead">MCP Hub（MySQL / Redis）与 SkyWalking 的客户端接入、当前部署形态、部署与更新流程，以及后续中间件接入的演化方向。点击卡片进入可交互流程图，图内保留返回本页的入口。</p>
+      <div class="hero-meta">
+        <span>源码版本 <code>d23deec</code></span>
+        <span>4 张可交互图</span>
+        <span>离线静态页</span>
+        <span>引用为仓库内本地相对路径</span>
+      </div>
+    </header>
+
+    <section class="overview" aria-label="内容概览">
+      <div class="stat">
+        <strong>3</strong>
+        <span>接入通道</span>
+        <small>mysql · redis · SkyWalking</small>
+      </div>
+      <div class="stat">
+        <strong>2</strong>
+        <span>部署模块</span>
+        <small>mcp-hub · skywalking</small>
+      </div>
+      <div class="stat">
+        <strong>2</strong>
+        <span>演化方向</span>
+        <small>Streamable HTTP · stdio</small>
+      </div>
+      <div class="stat">
+        <strong>1</strong>
+        <span>独立参考</span>
+        <small>Horizon 内置 MCP</small>
+      </div>
+    </section>
+
+    <nav class="quick-nav" aria-label="页面导航">
+      <span class="quick-nav-label">本页目录</span>
+      <a href="#flow">流程与部署</a>
+      <a href="#evolution">后续演化</a>
+      <a href="#boundary">阅读边界</a>
+    </nav>
+
+    <main>
+      <section id="flow" class="section" aria-labelledby="flow-title">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">01 — 03</div>
+            <h2 id="flow-title">流程与部署</h2>
+          </div>
+          <p>从客户端第一次接入，到当前部署关系与日常部署更新。</p>
+        </div>
+
+        <div class="card-grid">
+          <a class="diagram-card accent-cyan" href="./mcp-access-workflow.html" data-diagram="access">
+            <div class="card-top">
+              <span class="tag">接入 / Access</span>
+              <span class="card-no">01</span>
+            </div>
+            <h3>MCP 接入流程</h3>
+            <p>从准备与客户端选择，到隧道 / stdio 拉起、工具调用与验收，覆盖 mysql（Streamable HTTP / DBHub）、redis（stdio）与 SkyWalking（Streamable HTTP / Horizon MCP）三条接入路径；图内三个通道起始节点可点击查看 Codex / Magpie 接入指引。</p>
+            <ul class="chips" aria-label="要点">
+              <li>SSH 隧道 18084 / 18082</li>
+              <li>SSH stdio</li>
+              <li>Bearer 令牌</li>
+              <li>mcp-viewer 只读</li>
+            </ul>
+            <span class="card-open">打开流程图 <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="diagram-card accent-violet" href="./mcp-deployment-architecture.html" data-diagram="architecture">
+            <div class="card-top">
+              <span class="tag">部署 / Architecture</span>
+              <span class="card-no">02</span>
+            </div>
+            <h3>当前部署拓扑（mcp-hub + SkyWalking）</h3>
+            <p>150 / 123 主机上的容器、脚本、网络与端口关系：常驻 DBHub、按会话 redis 启动器、独立 Compose project <code>skw</code>，以及业务 Java Agent 探针 → OAP → BanyanDB 的数据链路与日志边界。</p>
+            <ul class="chips" aria-label="要点">
+              <li>DBHub :18084</li>
+              <li>redis-mcp.sh</li>
+              <li>skw-oap / BanyanDB / UI</li>
+              <li>Agent → OAP → BanyanDB</li>
+              <li>不新增宿主机端口</li>
+            </ul>
+            <span class="card-open">打开拓扑图 <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="diagram-card accent-emerald" href="./mcp-deployment-workflow.html" data-diagram="deployment-workflow">
+            <div class="card-top">
+              <span class="tag">部署流程 / Delivery</span>
+              <span class="card-no">03</span>
+            </div>
+            <h3>部署与更新流程（mcp-hub + SkyWalking）</h3>
+            <p>变更前备份与静态校验、仅重建目标服务或生成 0600 env，以及 SkyWalking 固定镜像、业务 Agent 接入、验收与回滚。</p>
+            <ul class="chips" aria-label="要点">
+              <li>变更前备份</li>
+              <li>单服务重建</li>
+              <li>独立 skw 栈</li>
+              <li>验收与回滚</li>
+            </ul>
+            <span class="card-open">打开流程图 <span aria-hidden="true">→</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section id="evolution" class="section" aria-labelledby="evolution-title">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">04</div>
+            <h2 id="evolution-title">后续演化</h2>
+          </div>
+          <p>新增 RocketMQ / EMQX 等中间件 MCP 时，在仓库与部署形态上怎么落地。</p>
+        </div>
+
+        <div class="card-grid card-grid-single">
+          <a class="diagram-card accent-amber" href="./mcp-evolution-workflow.html" data-diagram="evolution">
+            <div class="card-top">
+              <span class="tag">演化方向 / Evolution</span>
+              <span class="card-no">04</span>
+            </div>
+            <h3>新增中间件 MCP 的两种演化方向</h3>
+            <p>对比 <strong>Streamable HTTP 常驻服务</strong>（仿 mysql）与 <strong>stdio 按会话启动</strong>（仿 redis），并补充 SkyWalking Horizon 内置 MCP 作为独立模块参考，给出 RocketMQ / EMQX 接入前核实项与共用变更清单。</p>
+            <ul class="chips" aria-label="要点">
+              <li>Streamable HTTP 常驻</li>
+              <li>stdio 按会话</li>
+              <li>Horizon 内置 MCP 参考</li>
+              <li>RocketMQ / EMQX</li>
+            </ul>
+            <span class="card-open">打开演化图 <span aria-hidden="true">→</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section id="boundary" class="section boundary" aria-labelledby="boundary-title">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">边界说明</div>
+            <h2 id="boundary-title">阅读时注意</h2>
+          </div>
+        </div>
+        <div class="boundary-grid">
+          <div class="note-card">
+            <h3>两份部署工程各自独立</h3>
+            <p><code>mcp-hub</code> 与 <code>skywalking</code> 使用独立 Compose project 与部署目录；Horizon MCP 随观测栈维护，不并入 mcp-hub。</p>
+          </div>
+          <div class="note-card">
+            <h3>Redis 为开发环境边界</h3>
+            <p>现成 <code>mcp/redis</code> 镜像暴露 53 个工具（含写工具），复用既有业务口令，没有只读白名单；不要指向生产或不可信网络。</p>
+          </div>
+          <div class="note-card">
+            <h3>凭据与端口约定</h3>
+            <p>凭据文件仅保留在目标机并设 0600；MySQL 仅发布 loopback 18084，SkyWalking UI 默认仅 loopback 18081，均通过 SSH 隧道访问。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>tu-observability-stack · MCP Hub 与 SkyWalking 图解</span>
+      <span>静态本地页面，无需联网；图内源码引用指向仓库内相对路径</span>
+    </footer>
+  </div>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,500 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "MCP 接入流程",
+    "locale": "zh-CN",
+    "output": ".archify/workflow-mcp-hub-20261217-172823/mcp-access-workflow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/cnxutu/tu-observability-stack",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "d23deecc968318c5db32fe42dab969e36faa308d"
+    },
+    "parentHref": "index.html"
+  },
+  "lanes": [
+    {
+      "id": "member",
+      "label": "本机客户端（Magpie / Codex）"
+    },
+    {
+      "id": "mysql_path",
+      "label": "MySQL 路径 · Streamable HTTP（DBHub）"
+    },
+    {
+      "id": "redis_path",
+      "label": "Redis 路径 · stdio（SSH 拉起）"
+    },
+    {
+      "id": "sky_path",
+      "label": "SkyWalking 路径 · Streamable HTTP（Horizon MCP）"
+    }
+  ],
+  "phases": [
+    {
+      "id": "prep",
+      "label": "准备",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "connect",
+      "label": "配置通道",
+      "fromCol": 2,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "run",
+      "label": "调用与验证",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_mysql",
+      "label": "Streamable HTTP：SSH 隧道 + Bearer 令牌",
+      "lane": "mysql_path",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "emphasis"
+    },
+    {
+      "id": "g_redis",
+      "label": "stdio：SSH 拉起，无端口/令牌",
+      "lane": "redis_path",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "dashed"
+    },
+    {
+      "id": "g_sky",
+      "label": "Streamable HTTP：Horizon 内置 MCP + Bearer 令牌",
+      "lane": "sky_path",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "security"
+    }
+  ],
+  "mainPath": [
+    "prep",
+    "choose",
+    "my_tunnel",
+    "my_entry",
+    "my_dbhub",
+    "my_data"
+  ],
+  "nodes": [
+    {
+      "id": "prep",
+      "lane": "member",
+      "col": 0,
+      "type": "frontend",
+      "label": "准备接入",
+      "sublabel": "读 access.md；确认容器健康",
+      "tag": "前置：SSH 别名",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 11,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "choose",
+      "lane": "member",
+      "col": 1,
+      "type": "security",
+      "label": "选择接入路径",
+      "sublabel": "按中间件与客户端路线选择",
+      "tag": "MySQL 或 Redis",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 1,
+          "end_line": 9
+        },
+        {
+          "path": "mcp-hub/docs/access/codex.md",
+          "line": 7,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "my_tunnel",
+      "lane": "mysql_path",
+      "col": 2,
+      "type": "security",
+      "label": "启动 SSH 隧道 18084",
+      "sublabel": "ssh -N -L 127.0.0.1:18084",
+      "tag": "保持终端运行",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 40,
+          "end_line": 55
+        }
+      ],
+      "href": "mysql-access-guide.html"
+    },
+    {
+      "id": "my_entry",
+      "lane": "mysql_path",
+      "col": 3,
+      "type": "frontend",
+      "label": "登记 mysql 条目",
+      "sublabel": "URL + ${MYSQL_MCP_TOKEN}",
+      "tag": "Magpie / Codex 二选一",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access/magpie.md",
+          "line": 16,
+          "end_line": 22
+        },
+        {
+          "path": "mcp-hub/docs/access/codex.md",
+          "line": 7,
+          "end_line": 10
+        },
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 32,
+          "end_line": 38
+        }
+      ]
+    },
+    {
+      "id": "my_dbhub",
+      "lane": "mysql_path",
+      "col": 4,
+      "type": "backend",
+      "label": "DBHub :18084",
+      "sublabel": "Streamable HTTP /mcp · Bearer 令牌",
+      "tag": "mcp-hub-mysql-1 · 28 工具",
+      "sources": [
+        {
+          "path": "mcp-hub/README.md",
+          "line": 21,
+          "end_line": 25
+        },
+        {
+          "path": "mcp-hub/compose.yaml",
+          "line": 16,
+          "end_line": 62
+        }
+      ]
+    },
+    {
+      "id": "my_data",
+      "lane": "mysql_path",
+      "col": 5,
+      "type": "database",
+      "label": "150/123 MySQL",
+      "sublabel": "tools/list 28 · SELECT 1",
+      "tag": "mcp_ro 只读 · 写被拒",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 59,
+          "end_line": 66
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 15,
+          "end_line": 18
+        }
+      ]
+    },
+    {
+      "id": "rd_entry",
+      "lane": "redis_path",
+      "col": 2,
+      "type": "frontend",
+      "label": "登记 stdio 条目",
+      "sublabel": "ssh -T ... redis-mcp.sh 150|123",
+      "tag": "Magpie / Codex 二选一",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access/magpie.md",
+          "line": 24,
+          "end_line": 31
+        },
+        {
+          "path": "mcp-hub/docs/access/codex.md",
+          "line": 14,
+          "end_line": 25
+        }
+      ],
+      "href": "redis-access-guide.html"
+    },
+    {
+      "id": "rd_run",
+      "lane": "redis_path",
+      "col": 3,
+      "type": "messagebus",
+      "label": "按会话拉起容器",
+      "sublabel": "docker run --rm -i --env-file",
+      "tag": "退出即销毁",
+      "sources": [
+        {
+          "path": "mcp-hub/redis/redis-mcp.sh",
+          "line": 10,
+          "end_line": 33
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 181,
+          "end_line": 184
+        }
+      ]
+    },
+    {
+      "id": "rd_img",
+      "lane": "redis_path",
+      "col": 4,
+      "type": "backend",
+      "label": "mcp/redis stdio",
+      "sublabel": "stdio · Redis MCP Server 1.26.0",
+      "tag": "固定 digest · 53 工具（含写）",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 177,
+          "end_line": 184
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 24,
+          "end_line": 25
+        }
+      ]
+    },
+    {
+      "id": "rd_data",
+      "lane": "redis_path",
+      "col": 5,
+      "type": "database",
+      "label": "150/123 Redis",
+      "sublabel": "dbsize / scan_keys · db0",
+      "tag": "写工具可用（开发边界）",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 68,
+          "end_line": 72
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 68,
+          "end_line": 69
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 19,
+          "end_line": 23
+        }
+      ]
+    },
+    {
+      "id": "sk_tunnel",
+      "lane": "sky_path",
+      "col": 2,
+      "type": "security",
+      "label": "启动 SSH 隧道 18082",
+      "sublabel": "ssh -N -L 18082:<UI绑定IP>:18081",
+      "tag": "保持终端运行",
+      "sources": [
+        {
+          "path": "skywalking/docs/mcp.md",
+          "line": 23,
+          "end_line": 35
+        }
+      ],
+      "href": "skywalking-access-guide.html"
+    },
+    {
+      "id": "sk_entry",
+      "lane": "sky_path",
+      "col": 3,
+      "type": "frontend",
+      "label": "登记 skywalking 条目",
+      "sublabel": "URL /api/mcp + SKYWALKING_MCP_TOKEN",
+      "tag": "Codex / 其他 HTTP MCP",
+      "sources": [
+        {
+          "path": "skywalking/docs/mcp.md",
+          "line": 37,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "sk_ui",
+      "lane": "sky_path",
+      "col": 4,
+      "type": "backend",
+      "label": "Horizon UI :18081",
+      "sublabel": "Streamable HTTP /api/mcp · Bearer 令牌",
+      "tag": "skw-ui-1 · mcp-viewer 只读",
+      "sources": [
+        {
+          "path": "skywalking/compose.yaml",
+          "line": 77,
+          "end_line": 122
+        },
+        {
+          "path": "skywalking/config/horizon.yaml",
+          "line": 16,
+          "end_line": 26
+        },
+        {
+          "path": "skywalking/config/horizon.yaml",
+          "line": 39,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "sk_data",
+      "lane": "sky_path",
+      "col": 5,
+      "type": "database",
+      "label": "OAP / BanyanDB",
+      "sublabel": "list_services · show_traces",
+      "tag": "viewer 只读 · 保留 1 天",
+      "sources": [
+        {
+          "path": "skywalking/docs/mcp.md",
+          "line": 62,
+          "end_line": 68
+        },
+        {
+          "path": "skywalking/config/horizon.yaml",
+          "line": 6,
+          "end_line": 10
+        },
+        {
+          "path": "skywalking/compose.yaml",
+          "line": 36,
+          "end_line": 75
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "prep",
+      "to": "choose"
+    },
+    {
+      "from": "choose",
+      "to": "my_tunnel",
+      "label": "MySQL：Streamable HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "from": "choose",
+      "to": "rd_entry",
+      "label": "Redis：stdio",
+      "variant": "dashed"
+    },
+    {
+      "from": "my_tunnel",
+      "to": "my_entry"
+    },
+    {
+      "from": "my_entry",
+      "to": "my_dbhub"
+    },
+    {
+      "from": "my_dbhub",
+      "to": "my_data",
+      "label": "直连两节点",
+      "variant": "emphasis"
+    },
+    {
+      "from": "rd_entry",
+      "to": "rd_run"
+    },
+    {
+      "from": "rd_run",
+      "to": "rd_img"
+    },
+    {
+      "from": "rd_img",
+      "to": "rd_data",
+      "label": "连 db0",
+      "variant": "dashed"
+    },
+    {
+      "from": "choose",
+      "to": "sk_tunnel",
+      "label": "SkyWalking：Streamable HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sk_tunnel",
+      "to": "sk_entry"
+    },
+    {
+      "from": "sk_entry",
+      "to": "sk_ui"
+    },
+    {
+      "from": "sk_ui",
+      "to": "sk_data",
+      "label": "查询 trace",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "三条接入通道",
+      "items": [
+        "mysql：常驻 DBHub 2.2.0，Streamable HTTP 端点 http://127.0.0.1:18084/mcp，单 Bearer 令牌覆盖 150/123 共 14 个 source、28 个工具",
+        "redis-150/redis-123：无常驻容器、无端口/令牌，经 SSH stdio 拉起 mcp/redis，暴露 53 个工具（含写工具）",
+        "SkyWalking：Horizon UI 1.1.0 内置 Streamable HTTP MCP（POST /api/mcp），UI 仅 loopback 18081，经 SSH 隧道 18082 访问，Bearer token 对应 mcp-viewer 只读角色",
+        "客户端的 mysql / skywalking 走隧道，redis 由客户端直接 ssh -T 启动远端脚本"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "客户端路线与注意项",
+      "items": [
+        "Magpie Library：mysql 用 URL 服务器，redis 用命令服务器（-- 之后写 ssh.exe ... redis-mcp.sh <node>）；agents 写真实 agent 名",
+        "Codex 直连：mysql 用 url + bearer_token_env_var；redis 用 command + args；skywalking 用 [mcp_servers.skywalking] url=http://127.0.0.1:18082/api/mcp + bearer_token_env_var=SKYWALKING_MCP_TOKEN",
+        "同名条目只保留一处来源；新增/修改 Library 条目或切换 router 后重启 Magpie；daemon 启动时固化环境，设置令牌后必要时重启 app-server daemon",
+        "SkyWalking MCP 令牌由 scripts/init-mcp.py 生成，本地受限文件保存（建议 skywalking-mcp.token），不写进 TOML 明文"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "验证与边界",
+      "items": [
+        "mysql：/healthz 200；无令牌/错令牌 401；tools/list 28 个；SELECT 1 成功且写入返回只读拒绝",
+        "redis：initialize 返回 Redis MCP Server；tools/list 53 个；dbsize 分别命中 150/123 的 db0",
+        "skywalking：initialize / tools/list 成功，再调用 list_services / show_traces；匿名拒绝、mcp-viewer 仅 viewer、admin UI 登录正常",
+        "Redis 现成镜像无工具白名单、复用业务口令，开发环境接受；不要指向生产或不可信网络；回退：codex mcp remove / magpie library mcp rm；停隧道；令牌轮换见各自文档"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "常见失败处理",
+      "items": [
+        "连接被拒 / 超时：确认 SSH 隧道仍在运行，检查 127.0.0.1:18084；系统代理可能劫持 loopback，用 --noproxy '*'",
+        "401：检查 MYSQL_MCP_TOKEN 是否注入实际发起连接的进程，变量名与端点表一致；/healthz 免鉴权不能判断令牌",
+        "123 source 报 Access denied：核对 123 账号来源与 150 出网 NAT 源 192.168.1.150、3306 可达与 HOST 变量，不放宽为 %",
+        "Redis 调用 404 no server：重启 Magpie 并重开 Codex 会话；检查 redis-mcp.sh 755/LF、env 0600、镜像 digest 是否存在",
+        "SkyWalking 连接 401/405：核对隧道目的为 UI 实际绑定 IP、SKYWALKING_MCP_TOKEN 是否生效；GET /api/mcp 405 属预期，MCP 用 POST",
+        "SkyWalking 隧道端口与 UI：隧道本机 18082 转发到 UI 实际绑定 IP:18081；只改绑定 IP 时需同步隧道目的地址"
+      ]
+    }
+  ]
+}

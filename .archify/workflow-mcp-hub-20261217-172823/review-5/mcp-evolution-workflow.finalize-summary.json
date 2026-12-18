@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\evolution.workflow.json",
+    "sha256": "db9dd59042427b9f1017de08a3e927640dff77dca49a19658fad33d432dfbbe6",
+    "bytes": 12202
+  },
+  "artifact": {
+    "path": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\mcp-evolution-workflow.html",
+    "sha256": "8c1bd793a534319fb9d0d22ebbc72bd46fc580bb7dfca3546af8b1083a9739e9",
+    "bytes": 955181
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\review-5\\mcp-evolution-workflow.finalize.json",
+    "summaryReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\review-5\\mcp-evolution-workflow.finalize-summary.json",
+    "browserCheckReceipt": "D:\\workspace\\github\\tu-observability-stack\\.archify\\workflow-mcp-hub-20261217-172823\\review-5\\mcp-evolution-workflow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "d23deecc968318c5db32fe42dab969e36faa308d",
+    "count": 20
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-17T09:50:15.891Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3760,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

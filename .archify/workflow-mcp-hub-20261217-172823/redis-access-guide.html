@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redis MCP 接入指引 · stdio</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+</head>
+<body>
+  <div class="page guide-page">
+    <nav class="guide-nav" aria-label="返回导航">
+      <a href="./mcp-access-workflow.html">← 返回 MCP 接入流程</a>
+      <a href="./index.html">总览</a>
+    </nav>
+
+    <header class="guide-hero">
+      <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Redis · mcp/redis stdio</div>
+      <h1>Redis MCP 接入指引</h1>
+      <p>Redis 使用上游现成镜像 <code>mcp/redis</code> 的 stdio 传输：没有常驻 compose 服务、没有宿主机端口、没有 HTTP 令牌。客户端经 SSH 调用 150 上的启动脚本，按会话拉起容器访问 150 / 123 的 Redis db0。</p>
+      <div class="guide-meta">
+        <span>传输：stdio</span>
+        <span>启动：<code>ssh -T</code> → <code>redis-mcp.sh 150|123</code></span>
+        <span>无端口 / 令牌</span>
+        <span>工具：53 个（含写工具）</span>
+      </div>
+    </header>
+
+    <section class="guide-section" aria-labelledby="facts-title">
+      <h2 id="facts-title">接入前先确认</h2>
+      <div class="step-card">
+        <div class="fact-grid">
+          <div class="fact"><b>目标机脚本</b><span><code>/home/data/mcp-hub/redis/redis-mcp.sh</code> 存在、可执行（755）、LF 换行</span></div>
+          <div class="fact"><b>连接参数</b><span>目标机 <code>redis/redis-mcp-150.env</code> / <code>redis-mcp-123.env</code> 0600，仅 4 个连接键</span></div>
+          <div class="fact"><b>镜像</b><span><code>mcp/redis</code> 按固定 digest；<code>Redis MCP Server 1.26.0</code>，53 个工具含写工具</span></div>
+          <div class="fact"><b>SSH 别名</b><span>本机已配置到 150 的 SSH 别名（下方用 <code>&lt;150的SSH别名&gt;</code> 占位）</span></div>
+          <div class="fact"><b>节点</b><span>150 连 <code>redis</code> 容器 db0；123 连 <code>192.168.1.123:6379</code> db0（123 db1 未接入）</span></div>
+          <div class="fact"><b>边界</b><span>无只读白名单、复用既有 Redis 口令；仅开发环境使用，不指向生产</span></div>
+        </div>
+        <div class="warn">Redis 现成镜像暴露全部 53 个工具（含 <code>set</code> / <code>del</code> / <code>expire</code> 等写工具），没有只读保证；不要把它接到生产或不可信网络。</div>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="tunnel-title">
+      <h2 id="tunnel-title">第 1 步：无需隧道，直接确认 stdio 启动链路</h2>
+      <div class="step-card">
+        <div class="step-head"><span class="step-no">1</span><h3>确认 SSH 可执行远端脚本</h3></div>
+        <p>Redis 路径没有本机隧道和令牌；客户端直接用 SSH 以 stdio 拉起远端脚本。<code>-T</code> 禁用伪终端，保证标准输入输出只承载 MCP JSON-RPC：</p>
+        <div class="code-block">
+          <div class="code-head"><span>PowerShell / Bash</span><button class="copy-btn" type="button">复制</button></div>
+          <pre>ssh -T -o BatchMode=yes -o ConnectTimeout=10 &lt;150的SSH别名&gt; /home/data/mcp-hub/redis/redis-mcp.sh 150</pre>
+        </div>
+        <p>该命令会等待 MCP JSON-RPC 输入；客户端配置完成后由 Codex / Magpie 负责收发协议。脚本按会话执行 <code>docker run --rm -i --env-file</code>，退出即销毁容器。</p>
+        <p>如需用协议层自检，可按顺序发送 <code>initialize</code>、<code>notifications/initialized</code>、<code>tools/list</code>、<code>tools/call dbsize</code>；预期 <code>tools/list</code> 为 53 个工具，<code>dbsize</code> 返回 150 db0 键数。</p>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="client-title">
+      <h2 id="client-title">第 2 步：选择客户端接入方式</h2>
+      <p>Codex 与 Magpie 二选一，不要同时配置同名 <code>redis-150</code> / <code>redis-123</code> 条目。</p>
+      <div class="option-grid">
+        <div class="option-card">
+          <h3>方式 A：Codex 直连 stdio</h3>
+          <p>在 <code>~/.codex/config.toml</code> 中添加两个 stdio 条目（与现有 <code>mysql</code> 条目可共存）：</p>
+          <div class="code-block">
+            <div class="code-head"><span>~/.codex/config.toml</span><button class="copy-btn" type="button">复制</button></div>
+            <pre>[mcp_servers.redis-150]
+command = "C:/Windows/System32/OpenSSH/ssh.exe"
+args = ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "&lt;150的SSH别名&gt;", "/home/data/mcp-hub/redis/redis-mcp.sh", "150"]
+
+[mcp_servers.redis-123]
+command = "C:/Windows/System32/OpenSSH/ssh.exe"
+args = ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "&lt;150的SSH别名&gt;", "/home/data/mcp-hub/redis/redis-mcp.sh", "123"]</pre>
+          </div>
+          <p><code>command</code> 写绝对路径的 OpenSSH <code>ssh.exe</code>（daemon 的 PATH 可能不含 ssh）；<code>-T</code> 禁用伪终端；<code>BatchMode=yes</code> 避免卡在交互提示。</p>
+          <p>Redis 直连不需要 <code>MYSQL_MCP_TOKEN</code> 或隧道；重启 Codex / app-server daemon 后再检查 <code>codex mcp list</code>。</p>
+        </div>
+
+        <div class="option-card">
+          <h3>方式 B：Magpie Library 命令服务器</h3>
+          <p>在 Magpie Library 添加两个 stdio 命令服务器；<code>--</code> 之后是完整命令与参数：</p>
+          <div class="code-block">
+            <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button">复制</button></div>
+            <pre>magpie library mcp add redis-150 agents=codex timeout=30 call-timeout=120 --local -- C:/Windows/System32/OpenSSH/ssh.exe -T -o BatchMode=yes -o ConnectTimeout=10 &lt;150的SSH别名&gt; /home/data/mcp-hub/redis/redis-mcp.sh 150
+magpie library mcp add redis-123 agents=codex timeout=30 call-timeout=120 --local -- C:/Windows/System32/OpenSSH/ssh.exe -T -o BatchMode=yes -o ConnectTimeout=10 &lt;150的SSH别名&gt; /home/data/mcp-hub/redis/redis-mcp.sh 123</pre>
+          </div>
+          <p><code>agents=codex</code> 改为实际 agent 名；加完或切换 router 后必须重启 Magpie（退出托盘/应用再打开），再重开 Codex 会话，否则调用会报 <code>404 magpie gives Codex no server called redis-150</code>。</p>
+          <div class="code-block">
+            <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button">复制</button></div>
+            <pre>magpie library mcp show redis-150
+magpie library sync</pre>
+          </div>
+          <p><code>magpie library mcp show redis-150</code> 应显示 <code>transport: stdio</code>、<code>command</code> 与 <code>args</code> 数组。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="verify-title">
+      <h2 id="verify-title">第 3 步：验证</h2>
+      <div class="step-card">
+        <ul class="verify-list">
+          <li>客户端 / Magpie 网关中 <code>redis-150</code> 与 <code>redis-123</code> 都能连接；<code>initialize</code> 返回 <code>Redis MCP Server</code>。</li>
+          <li><code>tools/list</code> 返回 53 个工具（含 <code>get</code> / <code>hget</code> / <code>lrange</code> / <code>scan_keys</code> / <code>dbsize</code> / <code>info</code>，也含写工具）。</li>
+          <li>调用 <code>dbsize</code> 分别返回 150 与 123 的 db0 键数（键数随 TTL / 业务变化）；只做只读查询时不要使用写工具。</li>
+          <li>退出客户端会话后临时容器自动销毁；目标机无常驻 Redis MCP 容器、无新增宿主机端口。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="rollback-title">
+      <h2 id="rollback-title">回退与撤销</h2>
+      <div class="step-card">
+        <div class="code-block">
+          <div class="code-head"><span>回退命令</span><button class="copy-btn" type="button">复制</button></div>
+          <pre># Codex
+codex mcp remove redis-150
+codex mcp remove redis-123
+
+# Magpie（临时停用可用 off）
+magpie library mcp rm redis-150
+magpie library mcp rm redis-123
+magpie library sync</pre>
+        </div>
+        <p>客户端侧不需要撤销服务端令牌（本路径无令牌）；若需要回滚目标机 Redis MCP 部署，删除 <code>/home/data/mcp-hub/redis/</code> 中的脚本与两份 env 文件，不触碰 Redis 本身与 <code>mysql</code> 服务。</p>
+      </div>
+    </section>
+
+    <div class="source-note">依据：<code>mcp-hub/docs/access.md</code>（Redis stdio 接入）、<code>mcp-hub/docs/access/codex.md</code>、<code>mcp-hub/docs/access/magpie.md</code>、<code>mcp-hub/docs/deployment.md</code> §6.5；命令中的 SSH 别名与 agent 名按实际环境替换。</div>
+  </div>
+  <script src="./assets/guide.js"></script>
+</body>
+</html>

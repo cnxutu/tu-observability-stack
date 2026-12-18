@@ -1,0 +1,393 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "新增中间件 MCP 的两种演化方向（RocketMQ / EMQX 参考）",
+    "locale": "zh-CN",
+    "output": ".archify/workflow-mcp-hub-20261217-172823/mcp-evolution-workflow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/cnxutu/tu-observability-stack",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "d23deecc968318c5db32fe42dab969e36faa308d"
+    },
+    "parentHref": "index.html"
+  },
+  "lanes": [
+    {
+      "id": "repo",
+      "label": "团队（仓库 / 本机）"
+    },
+    {
+      "id": "dir_a",
+      "label": "方向 A · Streamable HTTP 常驻（仿 mysql）"
+    },
+    {
+      "id": "dir_b",
+      "label": "方向 B · stdio 按会话启动（仿 redis）"
+    }
+  ],
+  "phases": [
+    {
+      "id": "decide",
+      "label": "决策",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "build",
+      "label": "编写与同步",
+      "fromCol": 2,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "release",
+      "label": "上线与验收",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "groups": [
+    {
+      "id": "ga",
+      "label": "streamable http：常驻容器 + 端口/令牌，适合长期共享",
+      "lane": "dir_a",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "emphasis"
+    },
+    {
+      "id": "gb",
+      "label": "stdio：无端口/令牌，按会话拉起容器，先跑通流程",
+      "lane": "dir_b",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "r0",
+    "r1",
+    "a1",
+    "a2",
+    "a3",
+    "a4"
+  ],
+  "nodes": [
+    {
+      "id": "r0",
+      "lane": "repo",
+      "col": 0,
+      "type": "frontend",
+      "label": "确认需求与边界",
+      "sublabel": "中间件、节点、只读范围、凭据来源",
+      "tag": "先只读核实",
+      "sources": [
+        {
+          "path": "mcp-hub/README.md",
+          "line": 90,
+          "end_line": 92
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 232,
+          "end_line": 237
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "lane": "repo",
+      "col": 1,
+      "type": "security",
+      "label": "选择演化方向",
+      "sublabel": "上游是否支持 HTTP+令牌+白名单",
+      "tag": "仅 stdio 则方向 B",
+      "sources": [
+        {
+          "path": "mcp-hub/README.md",
+          "line": 90,
+          "end_line": 92
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 177,
+          "end_line": 184
+        }
+      ]
+    },
+    {
+      "id": "a1",
+      "lane": "dir_a",
+      "col": 2,
+      "type": "security",
+      "label": "定镜像与服务契约",
+      "sublabel": "Streamable HTTP · Token · 工具白名单",
+      "tag": "固定 tag，不用 latest",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 166,
+          "end_line": 175
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 90,
+          "end_line": 92
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "lane": "dir_a",
+      "col": 3,
+      "type": "backend",
+      "label": "写 compose + .env + 配置",
+      "sublabel": "<service> / <SVC>_MCP_* / config",
+      "tag": "独立端口与令牌",
+      "sources": [
+        {
+          "path": "mcp-hub/compose.yaml",
+          "line": 1,
+          "end_line": 79
+        },
+        {
+          "path": "mcp-hub/.env.example",
+          "line": 1,
+          "end_line": 38
+        }
+      ]
+    },
+    {
+      "id": "a3",
+      "lane": "dir_a",
+      "col": 4,
+      "type": "cloud",
+      "label": "同步并仅重建该服务",
+      "sublabel": "config --quiet → up -d --no-deps",
+      "tag": "不 down 整个 hub",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 239,
+          "end_line": 241
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 243,
+          "end_line": 259
+        }
+      ]
+    },
+    {
+      "id": "a4",
+      "lane": "dir_a",
+      "col": 5,
+      "type": "database",
+      "label": "验收 HTTP 与只读",
+      "sublabel": "tools/list · 401 · 写入被拒",
+      "tag": "客户端经隧道 + Bearer",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 261,
+          "end_line": 273
+        },
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 19,
+          "end_line": 21
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "lane": "dir_b",
+      "col": 2,
+      "type": "security",
+      "label": "定现成 stdio 镜像",
+      "sublabel": "确认无白名单与写工具边界",
+      "tag": "固定 digest",
+      "sources": [
+        {
+          "path": "mcp-hub/redis/redis-mcp.sh",
+          "line": 5,
+          "end_line": 9
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 177,
+          "end_line": 184
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "lane": "dir_b",
+      "col": 3,
+      "type": "backend",
+      "label": "写启动脚本 + 0600 env",
+      "sublabel": "mcp-hub/<svc>/<svc>-mcp.sh",
+      "tag": "docker run --rm -i --env-file",
+      "sources": [
+        {
+          "path": "mcp-hub/redis/redis-mcp.sh",
+          "line": 10,
+          "end_line": 33
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 186,
+          "end_line": 195
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "lane": "dir_b",
+      "col": 4,
+      "type": "cloud",
+      "label": "同步脚本并生成 env",
+      "sublabel": "755 LF · 0600 · 不入 Git",
+      "tag": "无宿主机端口/无常驻容器",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 186,
+          "end_line": 195
+        },
+        {
+          "path": "mcp-hub/README.md",
+          "line": 49,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "lane": "dir_b",
+      "col": 5,
+      "type": "database",
+      "label": "验收 stdio 与工具",
+      "sublabel": "initialize · tools/list · 实际查询",
+      "tag": "Magpie / Codex stdio",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 197,
+          "end_line": 201
+        },
+        {
+          "path": "mcp-hub/docs/access.md",
+          "line": 68,
+          "end_line": 72
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "r0",
+      "to": "r1"
+    },
+    {
+      "from": "r1",
+      "to": "a1",
+      "label": "方向 A：streamable http 常驻",
+      "variant": "emphasis"
+    },
+    {
+      "from": "r1",
+      "to": "b1",
+      "label": "方向 B：stdio 按会话",
+      "variant": "dashed"
+    },
+    {
+      "from": "a1",
+      "to": "a2"
+    },
+    {
+      "from": "a2",
+      "to": "a3"
+    },
+    {
+      "from": "a3",
+      "to": "a4",
+      "label": "HTTP :<port>",
+      "variant": "emphasis"
+    },
+    {
+      "from": "b1",
+      "to": "b2"
+    },
+    {
+      "from": "b2",
+      "to": "b3"
+    },
+    {
+      "from": "b3",
+      "to": "b4",
+      "label": "SSH stdio",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "方向 A：Streamable HTTP 常驻（仿 mysql）",
+      "items": [
+        "适用：上游/现成镜像支持 Streamable HTTP 传输、Bearer 令牌与工具白名单，可作为长期共享服务",
+        "仓库改动：compose 增加 <service>，.env 增加 <SERVICE>_MCP_* 与按需 <SERVICE>_MCP_<NODE>_*；配置放 mcp-hub/<service>/config/，端口模板单独分配（部署前 ss -ltn 与 docker ps 实测）",
+        "多节点：同服务内用 source id / 工具名后缀 _150/_123 区分，客户端仍只连一个端点与令牌",
+        "安全：同时依赖服务侧白名单/只读护栏与数据侧专用只读账号；新增端口默认只发布 loopback",
+        "验收：compose config --quiet；仅重建该服务；tools/list 数量、匿名/错令牌 401、正确令牌 initialize、写入被拒绝、基线容器未变"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "方向 B：stdio 按会话启动（仿 redis）",
+      "items": [
+        "适用：上游只有 stdio 传输、先跑通流程；接受无工具白名单与复用现有凭据的开发环境边界",
+        "仓库改动：mcp-hub/<service>/<service>-mcp.sh（固定 digest；按 <node> 选 env 文件与网络参数；exec docker run --rm -i --env-file）；目标机生成 0600 的 <service>-mcp-{150,123}.env",
+        "不新增 compose 服务、宿主机端口、HTTP 令牌；客户端用 ssh -T <150 别名> /home/data/mcp-hub/<service>/<service>-mcp.sh <node>，或登记到 Magpie Library 命令服务器",
+        "验收：initialize / tools/list / 一次实际查询；脚本 755 且 LF；env 0600 且不入 Git；无新增监听与常驻容器；回滚删除目标机对应目录即可",
+        "后续若上游发布 HTTP+白名单版本，可按方向 A 改造并替换接入条目"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "RocketMQ / EMQX 接入前先核实",
+      "items": [
+        "先确认上游或内网镜像站是否有可用 MCP 镜像，以及传输形态（HTTP/stdio）、是否支持令牌与工具白名单、只读能力",
+        "核实目标中间件的连接参数、凭据来源与最小权限；RocketMQ/EMQX 的现有账号与发布端口只读勘察后再定 source/节点划分",
+        "端口分配先实测：文档记录 18083 已被现有 EMQX 占用；新 HTTP 服务选择空闲端口并同步模板、测试、端点表与客户端文档",
+        "不要复用现有业务口令或管理员账号；无法做到只读时必须在文档与节点标注中写明开发环境写风险边界",
+        "新增服务不预建占位服务或空目录；实际接入时再追加配置、文档与测试"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "两种方向共用的变更与验收清单",
+      "items": [
+        "文档：README 服务登记表/目录树、docs/deployment.md 新专节与验收清单、docs/access.md 端点表、access/codex.md 与 magpie.md、AGENTS.md 与根 README",
+        "测试：scripts/mcp-hub.test.mjs 新增目录/脚本/文档断言；npm test；git diff --check",
+        "同步：目标机与仓库同名运行文件 SHA256 一致；目标机不放 README/docs；记录脱敏验收结果到 docs/verification.md",
+        "回滚：方向 A 恢复备份并仅重建该服务；方向 B 删除目标机模块目录并移除客户端条目；均不触碰业务中间件数据"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "第三种参考：SkyWalking Horizon 内置 MCP（独立模块）",
+      "items": [
+        "形态：Horizon UI 1.1.0 自带 Streamable HTTP MCP（POST /api/mcp），随 skywalking/ 独立 Compose project 维护，不并入 mcp-hub",
+        "接入：UI 默认 127.0.0.1:18081，经 SSH 隧道 18082 访问 /api/mcp；Bearer token 变量 SKYWALKING_MCP_TOKEN，对应 mcp-viewer 只读角色",
+        "凭据：scripts/init-mcp.py 生成 HORIZON_MCP_VIEWER_HASH、secrets/api-tokens.json（0700/0600）与 .mcp-viewer-token，拒绝覆盖已有凭据",
+        "对 RocketMQ / EMQX 的启示：若上游产品自带 MCP 入口，优先评估沿用其自带传输/令牌并独立成模块；需要统一收口到 mcp-hub 时再选方向 A 或 B",
+        "验收：initialize / tools/list，再调用 list_services / show_traces；匿名拒绝、viewer 权限、管理员 UI 登录正常"
+      ]
+    }
+  ]
+}

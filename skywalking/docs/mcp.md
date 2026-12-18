@@ -49,7 +49,7 @@ tool_timeout_sec = 120
 在 PowerShell 中读取本机令牌并从同一终端启动 Codex CLI：
 
 ~~~powershell
-$env:SKYWALKING_MCP_TOKEN = (Get-Content -LiteralPath '<本机受限目录>/skywalking-mcp.token' -Raw).Trim()
+$env:SKYWALKING_MCP_TOKEN = (Get-Content -LiteralPath "$env:USERPROFILE\.config\mcp-hub\skywalking-mcp.token" -Raw).Trim()
 codex
 ~~~
 
@@ -58,6 +58,26 @@ codex
 ### 其他支持 HTTP MCP 的本地 AI
 
 填写服务器 URL，传输类型 Streamable HTTP，并将本机令牌配置为 Authorization: Bearer <token>。具体凭据保存方式以客户端文档为准。这里不是旧 SSE 地址，浏览器 GET /api/mcp 返回 405 属于预期，不能用打开网页来判断 MCP 是否正常。
+
+### Magpie（URL 服务器）
+
+按 Magpie Library 的 URL 服务器语法添加（与 `mysql` 的 URL 服务器写法一致；当前 SkyWalking 文档的实测基准仍是 Codex，新增 Magpie route 首次接入前按本机 `magpie library mcp --help` 核对参数并在会话中验证）：
+
+~~~powershell
+magpie library mcp add skywalking http://127.0.0.1:18082/api/mcp 'header=Authorization=Bearer ${SKYWALKING_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local
+~~~
+
+Windows 环境：PowerShell 使用单引号包住 header 参数以保留 `${...}` 字面量；cmd.exe 中单引号不是引号，需改用双引号包住整个 `header=...` 参数，否则报 `magpie: a server by URL takes nothing after it`。`agents=` 写真实 agent 名（如 `codex`、`hermes`）；加完或切换 router 后重启 Magpie 并重开 agent 会话，`magpie library mcp show skywalking` 可核对登记的 transport 与 URL（输出可能回显请求头，不要贴到会话或日志）。
+
+`SKYWALKING_MCP_TOKEN` 的原始分发件是目标机 `/home/data/skw/.mcp-viewer-token`（由 `scripts/init-mcp.py` 生成，0600），需通过 SCP 等受保护通道复制到本机受限文件（脚本默认为 `%USERPROFILE%\.config\mcp-hub\skywalking-mcp.token`），不要输出到终端、日志或仓库。也可使用仓库脚本 [scripts/prepare-mcp-token.ps1](../../scripts/prepare-mcp-token.ps1) 完成复制/写入受限文件与设置用户级环境变量：`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-mcp-token.ps1 -Service skywalking -SshAlias <150的SSH别名>`（不打印令牌值）。Magpie / Hermes 等从桌面或独立进程启动时，需把 `SKYWALKING_MCP_TOKEN` 设置为 Windows 用户级环境变量（或在启动它的终端会话中注入），然后重启 Magpie 和对应 agent 进程：
+
+~~~powershell
+[Environment]::SetEnvironmentVariable(
+  'SKYWALKING_MCP_TOKEN',
+  (Get-Content -LiteralPath (Join-Path $env:USERPROFILE '.config\mcp-hub\skywalking-mcp.token') -Raw).Trim(),
+  'User'
+)
+~~~
 
 ## 验证与使用
 

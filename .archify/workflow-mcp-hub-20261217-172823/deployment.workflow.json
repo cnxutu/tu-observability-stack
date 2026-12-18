@@ -1,0 +1,478 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "可观测性与 MCP Hub 部署与更新流程（mcp-hub + SkyWalking）",
+    "locale": "zh-CN",
+    "output": ".archify/workflow-mcp-hub-20261217-172823/mcp-deployment-workflow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/cnxutu/tu-observability-stack",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "d23deecc968318c5db32fe42dab969e36faa308d"
+    },
+    "parentHref": "index.html"
+  },
+  "lanes": [
+    {
+      "id": "repo",
+      "label": "团队（仓库 / 本机）"
+    },
+    {
+      "id": "mysql_deploy",
+      "label": "mysql · Compose 常驻部署（150）"
+    },
+    {
+      "id": "redis_deploy",
+      "label": "redis · stdio 部署（150 脚本 + 150/123 env）"
+    },
+    {
+      "id": "sky_deploy",
+      "label": "SkyWalking · 独立 Compose（skw）"
+    }
+  ],
+  "phases": [
+    {
+      "id": "prep",
+      "label": "变更前",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "deploy",
+      "label": "同步与部署",
+      "fromCol": 2,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "verify",
+      "label": "验收与回滚",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "groups": [
+    {
+      "id": "gm",
+      "label": "常驻 DBHub：单服务单端口",
+      "lane": "mysql_deploy",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "emphasis"
+    },
+    {
+      "id": "gr",
+      "label": "按会话 stdio：无 compose 服务/端口",
+      "lane": "redis_deploy",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "dashed"
+    },
+    {
+      "id": "gs",
+      "label": "独立 Compose project：BanyanDB + OAP + Horizon UI",
+      "lane": "sky_deploy",
+      "fromCol": 2,
+      "toCol": 5,
+      "variant": "security"
+    }
+  ],
+  "mainPath": [
+    "r0",
+    "r1",
+    "a1",
+    "a2",
+    "a3",
+    "a4"
+  ],
+  "nodes": [
+    {
+      "id": "r0",
+      "lane": "repo",
+      "col": 0,
+      "type": "frontend",
+      "label": "备份与记录基线",
+      "sublabel": "备份配置；记容器基线",
+      "tag": "变更前必做",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 28,
+          "end_line": 47
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 209,
+          "end_line": 209
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "lane": "repo",
+      "col": 1,
+      "type": "security",
+      "label": "本地静态校验",
+      "sublabel": "npm test · git diff --check",
+      "tag": "不连服务器",
+      "sources": [
+        {
+          "path": "mcp-hub/README.md",
+          "line": 98,
+          "end_line": 106
+        },
+        {
+          "path": "AGENTS.md",
+          "line": 12,
+          "end_line": 12
+        }
+      ]
+    },
+    {
+      "id": "a1",
+      "lane": "mysql_deploy",
+      "col": 2,
+      "type": "cloud",
+      "label": "同步运行文件",
+      "sublabel": "compose.yaml · .env.example · dbhub.toml",
+      "tag": "不覆盖 .env",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 45,
+          "end_line": 47
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "lane": "mysql_deploy",
+      "col": 3,
+      "type": "security",
+      "label": "准备 .env 与镜像",
+      "sublabel": "0600 凭据；DBHub 2.2.0 固定 tag",
+      "tag": "两节点 mcp_ro 只读账号",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 49,
+          "end_line": 67
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 166,
+          "end_line": 175
+        }
+      ]
+    },
+    {
+      "id": "a3",
+      "lane": "mysql_deploy",
+      "col": 4,
+      "type": "backend",
+      "label": "config --quiet → 仅重建 mysql",
+      "sublabel": "up -d --no-deps --pull never",
+      "tag": "不 down 整个 hub",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 239,
+          "end_line": 259
+        }
+      ]
+    },
+    {
+      "id": "a4",
+      "lane": "mysql_deploy",
+      "col": 5,
+      "type": "database",
+      "label": "验收 mysql",
+      "sublabel": "28 工具 · 401 · 写被拒 · 基线",
+      "tag": "127.0.0.1:18084",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 261,
+          "end_line": 273
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "lane": "redis_deploy",
+      "col": 2,
+      "type": "cloud",
+      "label": "拉取并固定镜像",
+      "sublabel": "mcp/redis digest 与脚本一致",
+      "tag": "内网镜像站",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 186,
+          "end_line": 195
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "lane": "redis_deploy",
+      "col": 3,
+      "type": "security",
+      "label": "同步脚本 + 生成 env",
+      "sublabel": "755 LF；redis-mcp-{150,123}.env 0600",
+      "tag": "不入 Git",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 186,
+          "end_line": 195
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "lane": "redis_deploy",
+      "col": 4,
+      "type": "messagebus",
+      "label": "SSH stdio 冒烟",
+      "sublabel": "initialize · tools/list · dbsize",
+      "tag": "无常驻容器/端口",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 195,
+          "end_line": 201
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "lane": "redis_deploy",
+      "col": 5,
+      "type": "database",
+      "label": "验收 redis",
+      "sublabel": "53 工具 · 两节点 db0 · 基线",
+      "tag": "回滚删除 redis/ 目录",
+      "sources": [
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 197,
+          "end_line": 201
+        },
+        {
+          "path": "mcp-hub/docs/deployment.md",
+          "line": 292,
+          "end_line": 298
+        }
+      ]
+    },
+    {
+      "id": "sky_prepare",
+      "lane": "sky_deploy",
+      "col": 2,
+      "type": "security",
+      "label": "准备 skw 配置与镜像",
+      "sublabel": "3 个固定镜像 + .env + init-mcp.py",
+      "tag": "独立 Compose project skw",
+      "sources": [
+        {
+          "path": "skywalking/DEPLOYMENT.md",
+          "line": 65,
+          "end_line": 80
+        },
+        {
+          "path": "skywalking/DEPLOYMENT.md",
+          "line": 82,
+          "end_line": 147
+        }
+      ]
+    },
+    {
+      "id": "sky_start",
+      "lane": "sky_deploy",
+      "col": 3,
+      "type": "cloud",
+      "label": "启动 skw 栈",
+      "sublabel": "up -d --wait；BanyanDB→OAP→UI",
+      "tag": "仅 UI 发布 18081",
+      "sources": [
+        {
+          "path": "skywalking/DEPLOYMENT.md",
+          "line": 149,
+          "end_line": 163
+        },
+        {
+          "path": "skywalking/README.md",
+          "line": 141,
+          "end_line": 151
+        }
+      ]
+    },
+    {
+      "id": "sky_agent",
+      "lane": "sky_deploy",
+      "col": 4,
+      "type": "backend",
+      "label": "接入业务 Agent",
+      "sublabel": "7 个服务 patch；独立副本",
+      "tag": "skw-oap:11800",
+      "sources": [
+        {
+          "path": "skywalking/README.md",
+          "line": 3,
+          "end_line": 5
+        },
+        {
+          "path": "skywalking/README.md",
+          "line": 153,
+          "end_line": 163
+        }
+      ]
+    },
+    {
+      "id": "sky_verify",
+      "lane": "sky_deploy",
+      "col": 5,
+      "type": "database",
+      "label": "验收 UI / MCP / trace",
+      "sublabel": "登录 · /api/mcp · tools/list · 真实 trace",
+      "tag": "viewer 只读 · 基线",
+      "sources": [
+        {
+          "path": "skywalking/DEPLOYMENT.md",
+          "line": 165,
+          "end_line": 194
+        },
+        {
+          "path": "skywalking/docs/mcp.md",
+          "line": 62,
+          "end_line": 68
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "r0",
+      "to": "r1"
+    },
+    {
+      "from": "r1",
+      "to": "a1",
+      "label": "MySQL：常驻服务",
+      "variant": "emphasis"
+    },
+    {
+      "from": "r1",
+      "to": "b1",
+      "label": "Redis：stdio 脚本",
+      "variant": "dashed"
+    },
+    {
+      "from": "a1",
+      "to": "a2"
+    },
+    {
+      "from": "a2",
+      "to": "a3"
+    },
+    {
+      "from": "a3",
+      "to": "a4",
+      "label": "单服务重建",
+      "variant": "emphasis"
+    },
+    {
+      "from": "b1",
+      "to": "b2"
+    },
+    {
+      "from": "b2",
+      "to": "b3"
+    },
+    {
+      "from": "b3",
+      "to": "b4",
+      "label": "两节点验证",
+      "variant": "dashed"
+    },
+    {
+      "from": "r1",
+      "to": "sky_prepare",
+      "label": "SkyWalking：独立模块",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sky_prepare",
+      "to": "sky_start"
+    },
+    {
+      "from": "sky_start",
+      "to": "sky_agent"
+    },
+    {
+      "from": "sky_agent",
+      "to": "sky_verify",
+      "label": "端到端 trace",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "部署前准备（共用）",
+      "items": [
+        "目标机 /home/data/mcp-hub/ 与仓库 mcp-hub/ 同构；只同步 compose.yaml、.env.example、mysql/config/dbhub.toml、redis/redis-mcp.sh，不部署 README/docs",
+        ".env 由模板复制并设 0600；凭据在目标机生成，不打印、不入 Git；两节点 MySQL 口令相互独立",
+        "目标节点 MySQL 账号只授获批库 SELECT, SHOW VIEW；Redis 两节点无 aclfile，复用既有 REDIS_PASSWORD（开发边界）",
+        "操作授权：建/改只读账号、停止或重建容器属 Planned Runtime Change，须任务阶段明确批准",
+        "SkyWalking：独立 Compose project（skw），固定 OAP 11.1.0 / BanyanDB 0.11.0 / Horizon UI 1.1.0；发布 compose.yaml、config/、init-mcp.py 与 .env(0600)，数据目录与 Agent 制品不入 Git"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "mysql 部署要点",
+      "items": [
+        "一个 Compose project（mcp-hub），单服务 mysql（mcp-hub-mysql-1），DBHub 2.2.0（Streamable HTTP /mcp + 单 Bearer 令牌），image 固定 tag 不用 latest",
+        "只发布 127.0.0.1:18084→8080；接入 150 外部网络 mysql-db（inspection-platform-product_star-network）解析 150 MySQL 并出网访问 123",
+        "volume 只读挂载 ./mysql/config/dbhub.toml，create_host_path:false；14 个 source 对应 28 个工具",
+        "日常更新：备份 → 同步文件 → config --quiet → up -d --no-deps --pull never --wait mysql；不执行整个 hub 的 down"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "redis 部署要点",
+      "items": [
+        "不是 compose 服务：redis/redis-mcp.sh 经 SSH 按会话 docker run --rm -i --env-file 启动上游 mcp/redis（固定 digest）",
+        "目标机生成 redis-mcp-150.env（REDIS_HOST=redis）与 redis-mcp-123.env（REDIS_HOST=192.168.1.123），均 0600 且仅 4 个键",
+        "150 走 inspection-platform-product_star-network（容器名 redis）；123 走 docker 默认 bridge 出网访问 123 既有 6379 发布，只接 db0",
+        "脚本 755、LF 换行、与仓库 SHA256 一致；回滚删除 /home/data/mcp-hub/redis/，不触碰 Redis 本身"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "SkyWalking 部署要点",
+      "items": [
+        "首次部署：确认业务网络、UI 入口与架构 → 本地校验 → 同步配置并备份 → 拉取 3 个固定镜像 → 生成 admin 哈希与 mcp-viewer 凭据 → config --quiet → up -d --wait 启动",
+        "账号与凭据：HORIZON_ADMIN_HASH 与 HORIZON_MCP_VIEWER_HASH 均为本地 Argon2id 哈希；scripts/init-mcp.py 生成 secrets/api-tokens.json（0700/0600）与 .mcp-viewer-token，拒绝覆盖已有凭据",
+        "网络与端口：OAP 接 storage 网络与业务网络（别名 skw-oap:11800）；BanyanDB/OAP 不发布宿主机端口；UI 默认 127.0.0.1:18081→8081；Horizon MCP 为 Streamable HTTP POST /api/mcp（Bearer 令牌）",
+        "业务接入：按示例片段给 7 个服务注入 Java Agent 9.8.0；Gateway 与 Java 21 / Spring MVC 6 使用独立 Agent 副本；仅重建目标业务服务，保留原有参数与挂载",
+        "验收/回滚：UI 首页与 /api/health 200、管理员登录、匿名拒绝、MCP initialize/tools/list 与真实 trace；仅 UI 更新或回滚只重建 ui，升级 BanyanDB 需备份与兼容核实"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "验收与失败边界",
+      "items": [
+        "基线对比：只允许 mcp-hub-mysql-1 新增/变化；其它容器（含 150/123 MySQL、Redis）ID/StartedAt 未变；无新增宿主机监听",
+        "mysql：/healthz 免鉴权 200；匿名/错令牌 401；正确令牌 tools/list 28 个；两节点 SELECT 1 成功、写入被拒；lazy 连接下不能只看 healthy",
+        "redis：经 SSH 跑 initialize/tools/list 53 个工具与两节点 db0 的 dbsize；无宿主机端口；现成镜像含写工具，文档写明不指生产",
+        "失败处理：记录容器/配置/日志证据，停止扩大修改，按备份或 §6.5.3 回滚；不通过重启 MySQL/Redis 掩盖",
+        "SkyWalking：UI 18081 仅绑定指定 IP/端口，OAP/BanyanDB 无宿主机发布；检查非目标业务容器 ID/StartedAt 未变；MCP viewer 只读不等于业务数据隔离"
+      ]
+    }
+  ]
+}

@@ -13,13 +13,24 @@ Magpie（usemagpie.ai）是本机 AI 网关与多 agent 管理应用，通过 Li
 
 ## 配置（CLI 路径）
 
-在 Magpie Library 中添加一个 Streamable HTTP 服务器（名称 `mysql` 与端点登记表一致）：
+在 Magpie Library 中添加一个 Streamable HTTP 服务器（名称 `mysql` 与端点登记表一致）。PowerShell 中用单引号包住 header 参数，让 `${MYSQL_MCP_TOKEN}` 保持字面量交给 Magpie 展开：
 
 ~~~powershell
-magpie library mcp add mysql http://127.0.0.1:18084/mcp 'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}' agents=<agent1,agent2> timeout=30 call-timeout=120 --local
+magpie library mcp add mysql http://127.0.0.1:18084/mcp 'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}' agents=codex timeout=30 call-timeout=120 --local
 ~~~
 
-参数说明：`<url>` 是隧道后的本机 MCP 端点；`header=K=V` 为请求头，按 usemagpie.ai 文档 header/env 中的 `${NAME}` 会按各 agent 的变量语法展开（本机接入时需实测确认变量展开位置与由哪个进程读取）；`agents=` 限定获得该服务器的 agent（写真实 agent 名，如 `codex`，不要照抄占位符 `<agent1,agent2>`，未知名字会报 `unknown agent`）；`timeout=` 是 agent 等待服务器启动的秒数，`call-timeout=` 是单次工具调用秒数；`--local` 让服务器只留在本机，不随 Magpie 同步带到其它电脑（避免把带令牌头的配置同步出去）。
+参数说明：`<url>` 是隧道后的本机 MCP 端点；`header=K=V` 为请求头，按 usemagpie.ai 文档 header/env 中的 `${NAME}` 会按各 agent 的变量语法展开（本机接入时需实测确认变量展开位置与由哪个进程读取）；`agents=` 限定获得该服务器的 agent（写真实 agent 名，如 `codex`、`hermes`，不要照抄占位符 `<agent1,agent2>`，未知名字会报 `unknown agent`）；`timeout=` 是 agent 等待服务器启动的秒数，`call-timeout=` 是单次工具调用秒数；`--local` 让服务器只留在本机，不随 Magpie 同步带到其它电脑（避免把带令牌头的配置同步出去）。
+
+Magpie 报缺少 token / 401 时：`magpie library mcp show mysql` 只显示 `${MYSQL_MCP_TOKEN}` 模板，不会显示真实值；按 [接入公共入口的“本机令牌获取与配置（Windows）”](access.md#本机令牌获取与配置windows) 从 150 的 `/home/data/mcp-hub/.env`（`MYSQL_MCP_AUTH_TOKEN`）取到本机 `mysql.token`，并把 `MYSQL_MCP_TOKEN` 写入当前会话或用户级环境变量，重启 Magpie 与对应 agent 后重试。
+
+Windows 环境注意（PowerShell / cmd.exe 引号不同）：
+
+- PowerShell：header 参数用单引号包住（如上）；不要改成双引号，避免 PowerShell 提前把 `${MYSQL_MCP_TOKEN}` 展开为空。
+- cmd.exe：单引号不是引号，`'header=Authorization=Bearer ${MYSQL_MCP_TOKEN}'` 会被拆成多个参数并报 `magpie: a server by URL takes nothing after it`；改用双引号包住整个 header 参数（cmd 不会展开 `${...}`）：
+
+~~~bat
+magpie library mcp add mysql http://127.0.0.1:18084/mcp "header=Authorization=Bearer ${MYSQL_MCP_TOKEN}" agents=hermes timeout=30 call-timeout=120 --local
+~~~
 
 Redis（stdio 命令服务器，无常驻服务/端口/令牌）在 Library 中添加两个命令服务器（`--` 之后是完整命令与参数；`agents=codex` 按需替换为真实 agent）：
 
@@ -59,7 +70,8 @@ Magpie 应用 → Library → MCP → 添加 URL 服务器：传输类型为 Str
 | 150 的 source 正常、123 的 source 报 Access denied / 查询失败 | 150 MySQL 正常但 123 失败时，检查 123 MySQL 账号来源与 150 出网 IP、123 的 3306 是否可达（见部署手册第 6 节）。 |
 | 与 Codex 手工条目重复 | Magpie 也给 Codex 写了 `mysql` 条目；只保留一个来源，另一个移除或 `magpie library mcp off mysql` 暂停。 |
 | Codex 看到工具但调用报 `404 magpie gives Codex no server called redis-150` | Magpie 网关未加载新加/改过的 Library 条目，或刚切换过 router：重启 Magpie（退出托盘/应用再打开），再重开 Codex 会话（旧会话仍指向失效的 `/mcp/run/redis-150`）。 |
-| `magpie library mcp add` 报 `unknown agent "<agent1>"` | `agents=` 写了占位符；换成真实 agent 名（如 `codex`）。 |
+| `magpie library mcp add` 报 `unknown agent "<agent1>"` | `agents=` 写了占位符；换成真实 agent 名（如 `codex` 或 `hermes`）。 |
+| `magpie library mcp add` 报 `magpie: a server by URL takes nothing after it` | 在 cmd.exe 中用了 PowerShell 的单引号包 header 参数，被拆成多个参数；改用双引号包住整个 `header=...` 参数，或改用 PowerShell。 |
 
 ## 回退
 

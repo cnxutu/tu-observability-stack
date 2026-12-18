@@ -37,6 +37,43 @@
 - 轮换：服务端 DBHub 支持逗号分隔多个令牌——先在 `.env` 追加新随机令牌并仅重建 `mysql`，验证新令牌可用、旧令牌失效后再移除旧值；同步更新客户端侧令牌文件/环境变量。`/healthz` 免鉴权，不能用它判断令牌是否生效。
 - 撤销：从服务端令牌列表移除并重建 `mysql`；客户端删除该 MCP 条目与本机令牌文件。
 
+### 本机令牌获取与配置（Windows）
+
+`MYSQL_MCP_TOKEN` 不是另一个“远端 token”，它就是把 150 上 `/home/data/mcp-hub/.env` 中的 `MYSQL_MCP_AUTH_TOKEN` 取到本机后的客户端变量名；不需要在别处另配令牌。Magpie 的 `header=Authorization=Bearer ${MYSQL_MCP_TOKEN}` 只是模板，实际请求时需要进程环境里能看到 `MYSQL_MCP_TOKEN`。
+
+在 Windows PowerShell 中经 SSH 直读远端变量并**直接写入本机受限文件**（不打印值）：
+
+~~~powershell
+$tokenDir = Join-Path $env:USERPROFILE '.config\mcp-hub'
+New-Item -ItemType Directory -Force -Path $tokenDir | Out-Null
+$tokenFile = Join-Path $tokenDir 'mysql.token'
+ssh -o BatchMode=yes <150的SSH别名> "sed -n 's|^MYSQL_MCP_AUTH_TOKEN=||p' /home/data/mcp-hub/.env | tr ',' '\n' | sed '/^$/d' | head -n 1" | Set-Content -LiteralPath $tokenFile -NoNewline -Encoding ascii
+icacls $tokenFile /inheritance:r /grant:r "$($env:USERNAME):(R)" /grant:r "SYSTEM:(R)"
+~~~
+
+- 不要把 `Get-Content` 的返回值打印出来；不要用 `echo` / `type` 查看内容。若 `.env` 中是逗号分隔的多个轮换令牌，上面命令取第一个；客户端应改用当前分配给自己且仍有效的那个。
+- 也可以直接使用仓库脚本 [scripts/prepare-mcp-token.ps1](../../scripts/prepare-mcp-token.ps1) 一次完成取令牌、写入受限文件与设置用户级环境变量（不打印令牌值）：`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-mcp-token.ps1 -Service mysql -SshAlias <150的SSH别名>`。
+- 只确认文件非空：`(Get-Item $tokenFile).Length`（只显示字节数，不显示值）。
+- 当前 PowerShell 会话注入变量（Codex CLI / 临时启动 Magpie 用）：
+
+~~~powershell
+$env:MYSQL_MCP_TOKEN = (Get-Content -LiteralPath $tokenFile -Raw).Trim()
+~~~
+
+- 写入 Windows 用户级环境变量（Magpie / Hermes 等从桌面或独立进程启动时用；不会把值打印出来）：
+
+~~~powershell
+[Environment]::SetEnvironmentVariable(
+  'MYSQL_MCP_TOKEN',
+  (Get-Content -LiteralPath (Join-Path $env:USERPROFILE '.config\mcp-hub\mysql.token') -Raw).Trim(),
+  'User'
+)
+~~~
+
+写入用户变量后需重启 Magpie 和对应的 agent（Hermes / Codex）进程，新进程才能继承；只重启 agent 不重启 Magpie 网关时，网关侧仍可能读不到变量。只确认是否已设置可用 `[Environment]::GetEnvironmentVariable('MYSQL_MCP_TOKEN','User').Length`（返回字符数，不输出值）。
+
+- `magpie library mcp show mysql` 显示 `"Authorization": "Bearer ${MYSQL_MCP_TOKEN}"` 属正常（保存的是模板）；若连接报缺少 token / 401，先检查 `MYSQL_MCP_TOKEN` 是否存在于 Magpie / Hermes 进程环境、值是否与 150 的 `MYSQL_MCP_AUTH_TOKEN` 一致、隧道是否在运行。
+
 ## SSH 隧道
 
 - 在另一个终端启动到 150 的隧道并保持运行（只需转发 18084 一个端口）：
